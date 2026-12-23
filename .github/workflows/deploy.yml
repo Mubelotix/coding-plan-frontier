@@ -14,7 +14,7 @@ permissions: {}
 
 jobs:
   deploy:
-    if: github.repository == 'Mubelotix/coding-plan-frontier' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Mubelotix/subscription-pareto' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: subscription-pareto-deploy

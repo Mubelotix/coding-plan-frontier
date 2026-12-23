@@ -146,13 +146,13 @@ button.primary {
 button.primary:hover {
   background: #83f2d5;
 }
-button.plain,
+.plain,
 button.link {
   border: none;
   background: none;
   color: var(--sub);
 }
-button.plain:hover {
+.plain:hover {
   background: var(--raised);
   color: var(--ink);
 }
@@ -257,6 +257,12 @@ header {
 .credit:hover strong {
   color: var(--accent);
 }
+#github {
+  height: 36px;
+  justify-content: center;
+  border-radius: 8px;
+}
+#github .icon,
 #theme .icon {
   width: 18px;
   height: 18px;
@@ -899,6 +905,12 @@ input[type="checkbox"] {
   .wrap {
     width: 96%;
   }
+  .topbar {
+    gap: 8px;
+  }
+  .credit {
+    padding-right: 10px;
+  }
   main.wrap {
     --gap: 12px;
   }
@@ -916,7 +928,6 @@ input[type="checkbox"] {
   }
   .topbar {
     height: 62px;
-    gap: 8px;
   }
   .brand {
     font-size: 17px;
@@ -1074,6 +1085,16 @@ input[type="checkbox"] {
   }
   #filterCount {
     display: none;
+  }
+}
+@media (max-width: 359px) {
+  .brand {
+    font-size: 14px;
+  }
+  #guide,
+  #share,
+  .topbar .square {
+    width: 32px;
   }
 }
 @media (min-width: 371px) and (max-width: 620px) {

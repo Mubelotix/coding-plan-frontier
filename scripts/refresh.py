@@ -142,7 +142,7 @@ def save(snapshot, output=OUTPUT):
 
 
 if __name__ == '__main__':
-    request = Request(URL, headers={'User-Agent': 'coding-plan-frontier/1.0 (six-hour catalog refresh)'})
+    request = Request(URL, headers={'User-Agent': 'subscription-pareto/1.0 (six-hour catalog refresh)'})
     with urlopen(request, timeout=30) as response:
         html = response.read(4_000_000).decode()
     data = normalize(extract(html))
