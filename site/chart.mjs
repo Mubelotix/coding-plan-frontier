@@ -417,12 +417,14 @@ function inspect() {
   const ties = results.filter((q) => q.id !== p.id && samePoint(q, p));
   $("comparison").hidden = !p.better;
   $("comparison").textContent = comparisonText(p);
+  const student = p.slug === "google-ai-pro-student";
   $("fact").textContent =
     (ties.length
       ? `Tied with ${ties.length} other setup${ties.length > 1 ? "s" : ""}. `
-      : "") + `Benchmark: ${p.benchmark} · Quota: ${p.quota}`;
-  $("source").href =
-    `https://subvalue.app/plans/${encodeURIComponent(p.slug)}/`;
+      : "") + `Benchmark: ${p.benchmark} · ${student ? "Pro quota" : "Quota"}: ${p.quota}`;
+  $("source").href = student
+    ? "https://one.google.com/ai-student"
+    : `https://subvalue.app/plans/${encodeURIComponent(p.slug)}/`;
   $("prev").disabled = $("next").disabled = !p.better && frontier.length < 2;
 }
 function saveLink() {

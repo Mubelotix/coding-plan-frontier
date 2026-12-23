@@ -15,6 +15,30 @@ def fixture():
 
 
 class RefreshTests(unittest.TestCase):
+    def test_google_student_always_mirrors_current_pro_configurations(self):
+        catalog = fixture()
+        pro = catalog['plans'][0]
+        pro.update(slug='google-ai-pro', name='Google AI Pro', price=19.99)
+        pro['models'].append(dict(pro['models'][0], short='N', usd=[3, 5]))
+        rows = normalize(catalog)['rows']
+        self.assertEqual(len(rows), 4)
+        for regular, student in zip(rows[:2], rows[2:]):
+            self.assertEqual(regular['fee'], 19.99)
+            self.assertEqual(regular['quota'], 'published')
+            self.assertEqual(student, dict(regular, slug='google-ai-pro-student',
+                plan='Google AI Pro Student', fee=4.99, special=True))
+
+        catalog['plans'].append(dict(pro, slug='google-ai-pro-student',
+            price=5.99, special=True, models=pro['models'][:1]))
+        pro['models'] = [dict(pro['models'][1], usd=[10, 30])]
+        pro['evidence'] = 'measured'
+        rows = normalize(catalog)['rows']
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1], dict(rows[0], slug='google-ai-pro-student',
+            plan='Google AI Pro Student', fee=4.99, special=True))
+        self.assertEqual(rows[1]['usd'], [10, 30])
+        self.assertEqual(rows[1]['quota'], 'measured')
+
     def test_skip_only_discontinued_mistral_student_plan(self):
         catalog = fixture()
         plan = catalog['plans'][0]

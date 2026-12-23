@@ -64,6 +64,24 @@ test("geometric midpoint, conservative lower end and unweighted attempt costs", 
   }
 });
 
+test("Google AI Pro Student changes the price without changing task counts", () => {
+  const { rows } = JSON.parse(
+    readFileSync(new URL("../site/plans.json", import.meta.url)),
+  );
+  const pro = rows.filter((p) => p.slug === "google-ai-pro").map(withCost);
+  const student = rows.filter((p) => p.slug === "google-ai-pro-student").map(withCost);
+  assert.ok(pro.length > 0);
+  assert.equal(student.length, pro.length);
+  for (const [i, p] of student.entries()) {
+    const regular = pro[i];
+    assert.equal(p.model, regular.model);
+    assert.equal(p.effort, regular.effort);
+    assert.equal(p.attempts, regular.attempts);
+    assert.equal(p.cost, 4.99 / regular.attempts);
+    assert.equal(p.subsidy, regular.apiCost / p.cost);
+  }
+});
+
 test("all snapshot points are usable and the staircase is monotone", () => {
   const { rows } = JSON.parse(
     readFileSync(new URL("../site/plans.json", import.meta.url)),

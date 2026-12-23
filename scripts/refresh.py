@@ -70,6 +70,9 @@ def normalize(catalog):
         # Subvalue still lists this discontinued tier.
         if slug == 'mistral-vibe-student':
             continue
+        # Always model the student discount on the current regular Pro tier.
+        if slug == 'google-ai-pro-student':
+            continue
         if not re.fullmatch('[a-z0-9-]+', slug):
             raise ValueError('Unexpected plan slug')
         for model in plan['models']:
@@ -93,6 +96,14 @@ def normalize(catalog):
                 key = (slug, row['model'], row['effort'])
                 if rows.setdefault(key, row) != row:
                     raise ValueError(f'Conflicting rows for {key}')
+
+    # Keep Pro's quota basis so both prices use identical monthly task counts.
+    # https://one.google.com/intl/en_us/about/articles/google-ai-for-students
+    for (slug, model, effort), row in list(rows.items()):
+        if slug == 'google-ai-pro':
+            student = dict(row, slug='google-ai-pro-student',
+                           plan='Google AI Pro Student', fee=4.99, special=True)
+            rows[student['slug'], model, effort] = student
 
     checked = date.fromisoformat(catalog['meta']['plansChecked'])
     return {'asOf': checked.isoformat(), 'rows': [rows[k] for k in sorted(rows)]}
