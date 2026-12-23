@@ -194,6 +194,10 @@
           </div>
           <div id="stats">
             <div>Cost per task<b id="cost"></b></div>
+            <div>API per task<b id="apiCost"></b></div>
+            <div title="API cost per task divided by plan cost per task">
+              Subsidy<b id="subsidy"></b>
+            </div>
             <div>Coding score<b id="score"></b></div>
             <div>Monthly tasks<b id="attempts"></b></div>
             <div>Monthly fee<b id="fee"></b></div>
@@ -356,6 +360,12 @@
           The cost axis uses a logarithmic scale. Each setup spends the whole
           available quota. Annual and team prices are monthly equivalents per seat.
           Estimates ignore promotions, unused quota and short-term rate limits.
+        </p>
+        <h3>Subsidy</h3>
+        <p>
+          We divide the API cost per task by the plan’s cost per task before
+          rounding. A 5× subsidy means a task that costs $1 through the API
+          costs 20¢ with the plan if you use the full allowance.
         </p>
         <h3>Sources and uncertainty</h3>
         <p>

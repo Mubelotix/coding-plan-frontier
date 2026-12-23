@@ -427,6 +427,8 @@ function inspect() {
   $("fee").textContent = fee(p.fee);
   $("score").textContent = p.score.toFixed(2);
   $("cost").textContent = costLabel(p.cost);
+  $("apiCost").textContent = costLabel(p.apiCost);
+  $("subsidy").textContent = `${Number(p.subsidy.toPrecision(3))}×`;
   $("attempts").textContent =
     p.attempts < 10
       ? p.attempts.toFixed(1)

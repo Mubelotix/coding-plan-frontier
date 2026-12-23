@@ -686,7 +686,7 @@ input::placeholder {
 }
 #stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   margin: 15px 0 12px;
 }
 #stats > div {
@@ -694,7 +694,7 @@ input::placeholder {
   font-size: 12px;
 }
 #stats > div + div {
-  padding-left: clamp(12px, 2.4vw, 36px);
+  padding-left: clamp(12px, 1.6vw, 28px);
   border-left: 1px solid var(--line);
 }
 #stats b {
@@ -708,6 +708,14 @@ input::placeholder {
 }
 #stats #cost {
   color: var(--accent);
+}
+@media (min-width: 621px) and (max-width: 1050px) {
+  #stats > div {
+    font-size: 11px;
+  }
+  #stats > div + div {
+    padding-left: 8px;
+  }
 }
 #comparison {
   font-size: 13px;
@@ -1068,12 +1076,8 @@ input[type="checkbox"] {
     display: none;
   }
   #stats {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  #stats > div:nth-child(3) {
-    padding: 0;
-    border: 0;
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 12px;
   }
   #pick {
     flex: 1;
@@ -1110,5 +1114,20 @@ input[type="checkbox"] {
   }
   #filterCount {
     display: none;
+  }
+}
+@media (min-width: 371px) and (max-width: 620px) {
+  #stats > div:nth-child(4) {
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 370px) {
+  #stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #stats > div:nth-child(odd) {
+    padding: 0;
+    border: 0;
   }
 }

@@ -4,10 +4,12 @@ export function withCost(row) {
   // Subvalue's USD range already reflects any per-model cap.
   const allowance = uncertain ? low : Math.sqrt(low * high);
   const attempts = allowance / row.apiCost;
+  const cost = row.fee / attempts;
   return {
     ...row,
     attempts,
-    cost: row.fee / attempts,
+    cost,
+    subsidy: row.apiCost / cost,
     weak: uncertain || row.benchmark !== "measured",
   };
 }

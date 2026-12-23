@@ -38,6 +38,7 @@ lower estimate for assumed rates and anecdotal claims. For each configuration:
 
     tasks per month = allowance / API cost per coding task
     effective cost per task = subscription fee / tasks per month
+    subsidy = API cost per task / effective cost per task
 
 Each setting uses its available quota for a normal month. Settings on one plan
 are alternatives. Task counts include unsuccessful runs. Each

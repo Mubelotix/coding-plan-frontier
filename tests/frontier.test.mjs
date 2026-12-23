@@ -56,9 +56,12 @@ test("geometric midpoint, conservative lower end and unweighted attempt costs", 
     benchmark: "measured",
   };
   assert.equal(withCost(input).attempts, 100);
+  assert.equal(withCost(input).subsidy, 20);
   assert.equal(withCost({ ...input, score: 95 }).cost, 0.1);
-  for (const quota of ["assumed", "anecdotal"])
+  for (const quota of ["assumed", "anecdotal"]) {
     assert.equal(withCost({ ...input, quota }).cost, 0.2);
+    assert.equal(withCost({ ...input, quota }).subsidy, 10);
+  }
 });
 
 test("all snapshot points are usable and the staircase is monotone", () => {
@@ -77,6 +80,7 @@ test("all snapshot points are usable and the staircase is monotone", () => {
     );
     assert.ok(p.score >= 0 && p.score <= 100);
     assert.ok(Math.abs(p.attempts * p.cost - p.fee) < 1e-8);
+    assert.ok(Math.abs(p.subsidy * p.cost - p.apiCost) < 1e-8);
   }
   const { frontier } = compare(points);
   assert.ok(frontier.length > 0);
