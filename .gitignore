@@ -1,0 +1,5 @@
+__pycache__/
+.local-test/
+# Original local exports made before this repository was created.
+/coding-plans.csv
+/pareto.html

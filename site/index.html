@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Compare the estimated cost per coding attempt and Coding Agent Index scores of AI subscriptions on an interactive Pareto frontier."
+    />
+    <title>Coding Plan Frontier · Score vs. cost per attempt</title>
+    <link rel="stylesheet" href="./chart.css" />
+    <script type="module" src="./chart.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg
+            width="26"
+            height="24"
+            viewBox="0 0 26 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M1 21h7V12h8V4h9"
+              stroke="currentColor"
+              stroke-width="2.5"
+            />
+            <circle cx="16" cy="4" r="3" fill="currentColor" /></svg
+          >Coding Plan Frontier
+        </div>
+        <div>
+          Data by <a href="https://subvalue.app/">Subvalue</a>
+          <span id="date"></span>
+        </div>
+      </header>
+      <h1>Coding score vs. cost per attempt</h1>
+      <p>
+        Each dot represents a subscription, model and reasoning setting. The
+        best trade-offs are toward the upper left.
+      </p>
+      <p id="status" role="status">Loading the saved data…</p>
+      <noscript
+        >Enable JavaScript to explore the chart or
+        <a href="./plans.json">download the data</a>.</noscript
+      >
+      <section id="app" hidden>
+        <div class="controls">
+          <select id="scope" aria-label="Subscription group">
+            <option value="five">Five popular plans</option>
+            <option value="budget">Individual monthly · up to $20</option>
+            <option value="solo">All individual monthly plans</option>
+            <option value="all">All plans, including teams</option>
+          </select>
+          <select id="range" aria-label="Chart range">
+            <option value="full">Full range</option>
+            <option value="top">Zoom · scores ≥ 45</option>
+          </select>
+          <label
+            ><input id="strict" type="checkbox" /> Measured benchmarks
+            only</label
+          >
+        </div>
+        <div id="legend" aria-label="Toggle subscriptions"></div>
+        <div class="key">
+          <span
+            ><svg width="22" height="12" aria-hidden="true">
+              <path
+                d="M1 10H11V3H22"
+                stroke="currentColor"
+                stroke-width="1.7"
+                fill="none"
+              />
+              <circle cx="11" cy="3" r="3" fill="currentColor" />
+            </svg>
+            Pareto frontier</span
+          ><span>○ Estimated input</span><span id="count"></span>
+        </div>
+        <svg
+          id="plot"
+          role="img"
+          aria-label="Pareto frontier of coding score versus effective cost per attempt. Use the configuration selector below to inspect points."
+        ></svg>
+        <section class="details" aria-label="Selected configuration">
+          <div class="nav">
+            <button id="prev" aria-label="Previous frontier point">←</button>
+            <select id="picker" aria-label="Inspect a configuration"></select>
+            <button id="next" aria-label="Next frontier point">→</button>
+          </div>
+          <div class="stats">
+            <div><span>Cost / attempt</span><b id="cost"></b></div>
+            <div><span>Coding score</span><b id="score"></b></div>
+            <div><span>Attempts / mo</span><b id="attempts"></b></div>
+            <div><span>Monthly fee</span><b id="fee"></b></div>
+          </div>
+          <p id="fact"></p>
+        </section>
+      </section>
+      <footer>
+        <details>
+          <summary>How to read this chart</summary>
+          <p>
+            Click a plan name to hide or restore it. Select a dot to inspect it,
+            or use the arrows to move along the frontier. The staircase shows
+            the highest available score at each cost limit. Only the dots
+            represent actual configurations.
+          </p>
+          <p>
+            Monthly attempts = estimated allowance at API prices ÷ average API
+            cost per coding task. Divide the subscription price by those
+            attempts for the horizontal axis. The logarithmic scale shows
+            ratios. The score is a separate benchmark result, with no quality
+            multiplier in the price. This estimates attempts, including
+            unsuccessful runs.
+          </p>
+          <p>
+            Each point spends the entire eligible allowance on one setup. Annual
+            and team prices are monthly equivalents per seat. Estimates ignore
+            promotions, unused quota and short-term rate limits. Hollow dots
+            flag estimated benchmark results or assumed or anecdotal allowances.
+            Measured benchmarks can still use estimated subscription quotas or
+            results from a different agent.
+          </p>
+          <p>
+            We use
+            <a href="https://subvalue.app/method/#cpi"
+              >Subvalue’s data and eligibility rules</a
+            >
+            and the
+            <a href="https://artificialanalysis.ai/agents/coding-agents"
+              >Artificial Analysis Coding Agent Index</a
+            >. Plans without comparable inputs are excluded. This independent
+            visualization is not affiliated with either source.
+          </p>
+        </details>
+        <a href="./plans.json" download>Download data ↓</a>
+      </footer>
+    </main>
+  </body>
+</html>
