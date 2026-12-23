@@ -83,6 +83,8 @@ export function createPlot(plot, tip, select) {
     center;
   function mark(p) {
     const dot = coords.find((a) => a.p === p);
+    if (!cursor) return;
+    cursor.style.display = center.style.display = dot ? "" : "none";
     if (!dot) return;
     cursor.setAttribute("cx", dot.x);
     cursor.setAttribute("cy", dot.y);

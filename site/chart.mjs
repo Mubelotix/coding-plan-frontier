@@ -454,21 +454,29 @@ function accountRow(p) {
 }
 function inspect() {
   const p = selected;
-  $("details").hidden = !p;
-  if (!p) return;
+  $("details").hidden = !results.length;
+  $("stats").hidden = $("evidence").hidden = !p;
+  $("frontBadge").hidden = !p || !!p.better;
+  $("accounts").hidden = !p?.parts;
+  $("comparison").hidden = !p?.better;
+  $("pick").setAttribute(
+    "aria-label",
+    p?.parts ? "Browse combinations" : "Browse configurations",
+  );
+  if (!p) {
+    $("selectedLogo").replaceChildren(icon("chart-scatter"));
+    $("name").textContent = "Select a point to see details";
+    $("subtitle").textContent = "Browse configurations";
+    $("prev").disabled = $("next").disabled = !frontier.length;
+    return;
+  }
   $("selectedLogo").replaceChildren(p.parts ? icon("layers-3") : logo(p));
   $("name").textContent = p.parts ? accountsLabel(p) : p.model;
   $("subtitle").textContent = p.parts
     ? "Browse combinations"
     : `${p.plan} · ${p.effort} effort`;
-  $("pick").setAttribute(
-    "aria-label",
-    p.parts ? "Browse combinations" : "Browse configurations",
-  );
-  $("accounts").hidden = !p.parts;
   $("accounts").replaceChildren(...(p.parts || []).map(accountRow));
   $("scoreLabel").textContent = p.parts ? "Avg. score" : "Coding score";
-  $("frontBadge").hidden = !!p.better;
   $("fee").textContent = fee(p.fee);
   $("score").textContent = p.score.toFixed(2);
   $("cost").textContent = costLabel(p.cost);
@@ -478,7 +486,6 @@ function inspect() {
     p.attempts < 10
       ? p.attempts.toFixed(1)
       : Math.round(p.attempts).toLocaleString("en-US");
-  $("comparison").hidden = !p.better;
   $("comparison").textContent = comparisonText(p);
   $("prev").disabled = $("next").disabled = !p.better && frontier.length < 2;
   $("source").hidden = !!p.parts;
@@ -497,9 +504,7 @@ function inspect() {
   $("source").href = source(p);
 }
 function defaultPoint() {
-  return filters.budget
-    ? results.at(-1)
-    : (frontier.find((p) => p.score >= 57) ?? frontier[0]);
+  return filters.budget ? results.at(-1) : null;
 }
 function saveLink() {
   const point = results.length && selected !== defaultPoint() ? selected : null;
