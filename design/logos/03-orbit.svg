@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Subscription Pareto — Orbit</title>
+  <g transform="rotate(-35 32 32)">
+    <path fill="#5396ff" d="M10 30a22 22 0 0 1 44 0H44a12 12 0 0 0-24 0Zm1 10a23 23 0 0 0 42 0c-6 2-13 3-21 3s-15-1-21-3Z"/>
+    <path fill="#40d9cb" d="M5 25C-7 32 6 40 32 40s39-8 27-15c2 6-9 9-27 9S3 31 5 25Z"/>
+    <circle cx="32" cy="27" r="4" fill="#40d9cb"/>
+  </g>
+</svg>

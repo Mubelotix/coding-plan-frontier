@@ -1,4 +1,4 @@
-# Coding Plan Frontier
+# Subscription Pareto
 
 An independent interactive Pareto chart based on [Subvalue](https://subvalue.app/)
 and the [Artificial Analysis Coding Agent Index](https://artificialanalysis.ai/agents/coding-agents).

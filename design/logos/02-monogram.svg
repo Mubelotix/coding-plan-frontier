@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Subscription Pareto — SP</title>
+  <g transform="translate(10 2) scale(.91) skewX(-9)">
+    <path fill="#ae9bff" d="M2 50h14a6 6 0 0 0 0-12A16 16 0 0 1 16 6h13v10H16a6 6 0 0 0 0 12 16 16 0 0 1 0 32H2Z"/>
+    <path fill="#7263ee" d="M33 6h12a17 17 0 0 1 0 34h-2v20H33v-5a20 20 0 0 0-3-25h15a7 7 0 0 0 0-14H33Z"/>
+  </g>
+</svg>
