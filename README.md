@@ -29,7 +29,8 @@ lower cost with at least one strict improvement. Identical coordinates share a s
 
 Run `python3 scripts/refresh.py` with Python 3.10+ and then `node --test tests/*.test.mjs`
 with Node 22+. Run the importer tests with `python3 -m unittest discover -s tests`.
-The GitHub Actions workflow runs daily at 17:37 UTC and can also be started manually.
+The GitHub Actions workflow runs every six hours (00:37, 06:37, 12:37 and 18:37 UTC)
+and can also be started manually.
 It commits only changed data, using the repository's built-in token. It needs write
 access to the default branch. The snapshot date is Subvalue's check date.
 

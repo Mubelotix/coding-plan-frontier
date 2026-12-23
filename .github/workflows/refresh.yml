@@ -2,7 +2,7 @@ name: Refresh Subvalue data
 
 on:
   schedule:
-    - cron: "37 17 * * *"
+    - cron: "37 */6 * * *"
   workflow_dispatch:
 
 permissions:
