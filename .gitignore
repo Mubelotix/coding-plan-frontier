@@ -1,5 +1,6 @@
 __pycache__/
 .local-test/
+/scripts/node_modules/
 # Original local exports made before this repository was created.
 /coding-plans.csv
 /pareto.html

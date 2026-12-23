@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <meta charset="utf-8" />
+  <title>Subscription Pareto</title>
+  <link rel="stylesheet" href="chart.css" />
+  <style>
+    body {
+      padding: 0 8px;
+      background: var(--card);
+    }
+    .heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 6px;
+      height: 54px;
+      border-bottom: 1px solid var(--line);
+    }
+    .heading strong {
+      font-size: 26px;
+      letter-spacing: -0.045em;
+    }
+    #summary {
+      margin-left: auto;
+      color: var(--accent);
+      font-weight: 600;
+      text-align: right;
+    }
+    #summary small {
+      display: block;
+      color: var(--sub);
+      font-weight: 450;
+    }
+    #plot {
+      position: static;
+      display: block;
+      height: calc(100vh - 54px);
+    }
+    #plot .axis {
+      font-weight: 600;
+      fill: var(--ink);
+    }
+  </style>
+  <div class="heading">
+    <img src="assets/subscription-pareto.svg" width="40" height="40" alt="" />
+    <strong>Subscription Pareto</strong>
+    <div id="summary"><span></span><small></small></div>
+  </div>
+  <svg id="plot"></svg>
+</html>

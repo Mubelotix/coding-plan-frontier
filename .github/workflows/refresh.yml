@@ -17,23 +17,31 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Check importer
         run: python3 -m unittest discover -s tests
-      - name: Refresh and test the snapshot
+      - name: Refresh the snapshot and render the social preview
         run: |
           python3 scripts/refresh.py
+          npm ci --prefix scripts --ignore-scripts --no-audit --no-fund
+          node scripts/social.mjs
           node --test tests/*.test.mjs
-      - name: Commit changed data only
+      - name: Commit changed snapshot and preview together
         run: |
-          if git diff --quiet -- site/plans.json; then
-            echo 'No changes from Subvalue.'
+          git add -- site/plans.json site/pareto.png site/index.html
+          git show :site/pareto.png | git lfs pointer --check --stdin
+          if git diff --cached --quiet; then
+            echo 'Snapshot and preview unchanged.'
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- site/plans.json
-          git commit -m 'Refresh the Subvalue coding plan snapshot' \
-            -m 'Keep the static chart current without fetching third-party data in visitors’ browsers. Use the source date and preserve earlier estimates in Git history. The importer checks, coverage guards and frontier tests passed.'
+          git commit -m 'Refresh the Subvalue snapshot and social preview' \
+            -m 'Keep the interactive chart and static link preview in sync. Render the frontier for crawlers that cannot run the site and version the image URL by content. The importer, frontier and preview checks passed.'
           git push
 
   # Pushes made with GITHUB_TOKEN do not trigger the push workflow.
