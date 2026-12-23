@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Subscription Pareto — Frontier</title>
+  <path fill="#50dfbb" d="M5 43V21A16 16 0 0 1 21 5h22v10H31a3 3 0 0 0-3 3v10H18a3 3 0 0 0-3 3v12Z"/>
+  <path fill="#1ba684" d="M59 21v22a16 16 0 0 1-16 16H21V49h12a3 3 0 0 0 3-3V36h10a3 3 0 0 0 3-3V21Z"/>
+  <circle cx="11" cy="53" r="6" fill="#50dfbb"/>
+  <circle cx="53" cy="11" r="6" fill="#1ba684"/>
+</svg>
