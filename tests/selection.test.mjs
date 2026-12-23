@@ -12,6 +12,7 @@ import {
   encodeSelection,
   decodeSelection,
   setupKey,
+  pointLinks,
 } from "../site/selection.mjs";
 
 const points = [
@@ -165,6 +166,54 @@ test("the default comparison includes every plan and configuration", () => {
   assert.deepEqual(
     decodeSelection("#plans=retired", plans, []).selection,
     selection,
+  );
+});
+test("links omit all plans in any order and distinguish an empty selection", () => {
+  const all = new Set(plans.map((p) => p.slug).reverse());
+  const filters = blankChart();
+  assert.equal(encodeSelection(all, filters, null, plans), "");
+  assert.equal(encodeSelection(new Set(), filters, null, plans), "#plans=");
+  assert.equal(
+    encodeSelection(new Set(["claude-pro"]), filters, null, plans),
+    "#plans=claude-pro",
+  );
+  filters.budget = "40";
+  const hash = encodeSelection(all, filters, null, plans);
+  assert.equal(hash, "#budget=40");
+  assert.deepEqual(decodeSelection(hash, plans, []), {
+    selection: all,
+    filters,
+    point: null,
+  });
+});
+test("short point references survive reordered rows, repeated accounts and legacy links", () => {
+  const links = pointLinks(points),
+    reordered = pointLinks([...points].reverse());
+  const all = new Set(plans.map((p) => p.slug));
+  for (const p of [
+    points[0],
+    { parts: [points[0]] },
+    { parts: [points[2], points[0], points[2]] },
+  ]) {
+    const filters = {
+      ...blankChart(),
+      budget: p.parts ? "40" : "",
+      twice: !!p.parts,
+    };
+    const hash = encodeSelection(all, filters, p, plans, links);
+    assert.ok(hash.length < 60 && !hash.includes("plans="));
+    assert.deepEqual(decodeSelection(hash, plans, [], reordered), {
+      selection: all,
+      filters,
+      point: setupKey(p),
+    });
+    const old = encodeSelection(all, filters, p);
+    assert.equal(decodeSelection(old, plans, [], links).point, setupKey(p));
+  }
+  assert.equal(links.decode("_unknown.unknown"), null);
+  assert.equal(
+    pointLinks([points[0], points[0]]).encode(points[0]),
+    setupKey(points[0]),
   );
 });
 test("links preserve comparison, filters and stable selected point, ignoring unavailable tiers", () => {

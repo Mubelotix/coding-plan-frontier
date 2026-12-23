@@ -125,18 +125,57 @@ export function filterChart(points, selection, filters) {
 const identity = (p) => [p.slug, p.model, p.effort];
 export const setupKey = (p) =>
   JSON.stringify(p.parts ? p.parts.map(identity).sort() : identity(p));
-export function encodeSelection(selection, filters, selected) {
-  const query = new URLSearchParams({ plans: [...selection].join(",") });
+// Short, stable references for explicitly selected setups. Row numbers can
+// change on every catalog refresh. Fall back to the full identity on a clash.
+export function pointLinks(points) {
+  const keys = new Map();
+  function code(p) {
+    let hash = 2166136261;
+    for (const c of setupKey(p))
+      hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+    return (hash >>> 0).toString(36);
+  }
+  for (const p of points) {
+    const key = code(p);
+    keys.set(key, keys.has(key) ? null : p);
+  }
+  return {
+    encode(p) {
+      const codes = (p.parts ?? [p]).map(code);
+      if (codes.some((k) => !keys.get(k))) return setupKey(p);
+      return (p.parts ? "_" : "") + codes.sort().join(".");
+    },
+    decode(key) {
+      if (!key || key.startsWith("[")) return key;
+      const combination = key.startsWith("_");
+      const parts = (combination ? key.slice(1) : key)
+        .split(".")
+        .map((k) => keys.get(k));
+      if (parts.some((p) => !p) || (!combination && parts.length !== 1))
+        return null;
+      return setupKey(combination ? { parts } : parts[0]);
+    },
+  };
+}
+export function encodeSelection(selection, filters, selected, plans, links) {
+  const query = new URLSearchParams();
+  if (
+    !plans ||
+    selection.size !== plans.length ||
+    !plans.every((p) => selection.has(p.slug))
+  )
+    query.set("plans", [...selection].join(","));
   for (const [key, value] of Object.entries(filters)) {
     if (value === true) query.set(key, "1");
     else if (Array.isArray(value) && value.length)
       query.set(key, value.join(","));
     else if (typeof value === "string" && value) query.set(key, value);
   }
-  if (selected) query.set("point", setupKey(selected));
-  return "#" + query.toString();
+  if (selected)
+    query.set("point", links ? links.encode(selected) : setupKey(selected));
+  return query.size ? "#" + query.toString() : "";
 }
-export function decodeSelection(hash, plans, efforts) {
+export function decodeSelection(hash, plans, efforts, links) {
   const query = new URLSearchParams(hash.slice(1));
   const slugs = (query.get("plans") || "")
     .split(",")
@@ -166,5 +205,6 @@ export function decodeSelection(hash, plans, efforts) {
     filters.budget = String(+budget);
     filters.twice = query.get("twice") === "1";
   }
-  return { selection, filters, point: query.get("point") };
+  const point = query.get("point");
+  return { selection, filters, point: links ? links.decode(point) : point };
 }

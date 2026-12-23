@@ -25,6 +25,7 @@ import {
   encodeSelection,
   decodeSelection,
   setupKey,
+  pointLinks,
 } from "./selection.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -63,7 +64,7 @@ function logo(p) {
 }
 const modal = $("modal");
 const chart = createPlot($("plot"), $("tip"), choose);
-let plans, points, efforts, selection, filters, selected, highlight;
+let plans, points, efforts, selection, filters, selected, highlight, links;
 let worker;
 let list = blankList(),
   selectedOnly = false,
@@ -318,7 +319,7 @@ $("planFilters").onsubmit = (e) => {
 };
 $("budget").onclick = () => {
   $("amount").value = filters.budget;
-  $("twice").checked = filters.twice;
+  $("twice").checked = !filters.budget || filters.twice;
   $("removeBudget").disabled = !filters.budget;
   openDialog("budgetForm", "Monthly budget");
   $("amount").focus();
@@ -495,12 +496,16 @@ function inspect() {
     `Benchmark: ${p.benchmark} · ${student ? "Pro quota" : "Quota"}: ${p.quota}`;
   $("source").href = source(p);
 }
+function defaultPoint() {
+  return filters.budget
+    ? results.at(-1)
+    : (frontier.find((p) => p.score >= 57) ?? frontier[0]);
+}
 function saveLink() {
-  history.replaceState(
-    null,
-    "",
-    encodeSelection(selection, filters, results.length ? selected : null),
-  );
+  const point = results.length && selected !== defaultPoint() ? selected : null;
+  const hash = encodeSelection(selection, filters, point, plans, links);
+  if (location.hash !== hash)
+    history.replaceState(null, "", location.pathname + location.search + hash);
 }
 function choose(p) {
   selected = p;
@@ -618,7 +623,7 @@ function update(pointKey) {
   );
   $("budgetNote").hidden = !budget;
   $("budgetNote").textContent =
-    `${twice ? "Up to two accounts" : "One account"} per provider · More tasks and higher scores are better.`;
+    `${twice ? "Multiple accounts" : "One account"} per provider · More tasks and higher scores are better.`;
   $("plot").setAttribute("role", budget ? "group" : "img");
   $("plot").setAttribute(
     "aria-label",
@@ -706,18 +711,15 @@ function finish(pointKey) {
     results.find((p) =>
       pointKey
         ? setupKey(p) === pointKey
-        : !filters.budget && p.id === selected?.id,
-    ) ??
-    (filters.budget ? results.at(-1) : null) ??
-    frontier.find((p) => p.score >= 57) ??
-    frontier[0];
+        : pointKey === undefined && !filters.budget && p.id === selected?.id,
+    ) ?? defaultPoint();
   renderLegend();
   inspect();
   draw();
-  if (pointKey === undefined) saveLink();
+  saveLink();
 }
 function loadLink() {
-  const link = decodeSelection(location.hash, plans, efforts);
+  const link = decodeSelection(location.hash, plans, efforts, links);
   selection = link.selection;
   filters = link.filters;
   resetList();
@@ -733,6 +735,7 @@ async function start() {
     id,
     group: groupFor(row.slug),
   }));
+  links = pointLinks(points);
   efforts = [...new Set(points.map((p) => p.effort))].sort((a, b) => {
     const order = ["default", "none", "low", "medium", "high", "xhigh", "max"];
     return order.indexOf(a) - order.indexOf(b);
