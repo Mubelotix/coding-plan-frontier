@@ -15,6 +15,14 @@ def fixture():
 
 
 class RefreshTests(unittest.TestCase):
+    def test_skip_only_discontinued_mistral_student_plan(self):
+        catalog = fixture()
+        plan = catalog['plans'][0]
+        catalog['plans'] = [dict(plan, slug=slug) for slug in (
+            'mistral-vibe-student', 'mistral-vibe-pro', 'other-student')]
+        self.assertEqual([row['slug'] for row in normalize(catalog)['rows']],
+                         ['mistral-vibe-pro', 'other-student'])
+
     def test_extract_and_deduplicate(self):
         catalog = fixture()
         catalog['plans'][0]['models'].append(dict(short='N', usd=[3, 4],

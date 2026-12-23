@@ -56,7 +56,9 @@ access to the default branch. The snapshot date is Subvalue's check date.
 
 The importer reads the embedded catalog on Subvalue's public homepage. This is
 an undocumented page format and may change. It parses JSON without executing
-downloaded code. It rejects invalid values, conflicting duplicates, dates that
+downloaded code. Each refresh excludes the discontinued Mistral Vibe Student
+plan (`mistral-vibe-student`) if Subvalue still lists it.
+It rejects invalid values, conflicting duplicates, dates that
 go backwards or fall outside seven days ago through tomorrow (UTC),
 missing default plans or major coverage losses. If a run fails, check the Actions
 log and compare Subvalue's current layout and methodology before updating the

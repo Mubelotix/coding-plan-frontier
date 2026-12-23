@@ -67,6 +67,9 @@ def normalize(catalog):
     rows = {}
     for plan in catalog['plans']:
         slug = plan['slug']
+        # Subvalue still lists this discontinued tier.
+        if slug == 'mistral-vibe-student':
+            continue
         if not re.fullmatch('[a-z0-9-]+', slug):
             raise ValueError('Unexpected plan slug')
         for model in plan['models']:
