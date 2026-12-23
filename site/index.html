@@ -30,6 +30,7 @@
             height="34"
           />Coding Plan Frontier
         </div>
+        <span class="updated" id="date"></span>
         <a
           class="credit"
           href="https://subvalue.app/"
@@ -49,10 +50,7 @@
       </div>
     </header>
     <p id="status" role="status">Loading saved plans…</p>
-    <noscript
-      >Enable JavaScript to compare plans or
-      <a href="./plans.json">download the snapshot</a>.</noscript
-    >
+    <noscript>Enable JavaScript to compare plans.</noscript>
     <main class="wrap" id="app" hidden>
       <button id="mobilePlans">
         <i data-icon="layers-3"></i><span id="mobileCount"></span
@@ -195,9 +193,9 @@
             </button>
           </div>
           <div id="stats">
-            <div>Cost / attempt<b id="cost"></b></div>
+            <div>Cost per attempt<b id="cost"></b></div>
             <div>Coding score<b id="score"></b></div>
-            <div>Attempts / mo<b id="attempts"></b></div>
+            <div>Monthly attempts<b id="attempts"></b></div>
             <div>Monthly fee<b id="fee"></b></div>
           </div>
           <div class="row evidence">
@@ -211,10 +209,8 @@
       <footer>
         <span
           >Data by <a href="https://subvalue.app/">Subvalue</a> ·
-          <span id="date"></span></span
-        ><a href="./plans.json" download
-          ><i data-icon="download"></i> Download data</a
-        >
+          <span id="mobileDate"></span
+        ></span>
       </footer>
     </main>
     <dialog id="modal" aria-labelledby="dialogTitle">

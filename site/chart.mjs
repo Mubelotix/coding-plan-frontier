@@ -4,6 +4,8 @@ import {
   providers,
   groupFor,
   catalog,
+  providerFolders,
+  tierName,
   preset,
   matches,
   blankList,
@@ -36,9 +38,14 @@ for (const node of document.querySelectorAll("[data-icon]"))
 function logo(p) {
   const file = providers[p.group][1];
   if (!file) return el("span", "logo fallback", p.plan[0]);
-  const mono = ["openai", "opencode", "githubcopilot", "grok", "zai"].includes(
-    file,
-  );
+  const mono = [
+    "openai",
+    "opencode",
+    "githubcopilot",
+    "grok",
+    "zai",
+    "kimi",
+  ].includes(file);
   const img = el("img", mono ? "logo mono" : "logo");
   img.alt = "";
   img.src = `./assets/${file}.svg`;
@@ -118,6 +125,77 @@ function checks(id, values) {
   return inputs.filter((i) => i.checked).map((i) => i.value);
 }
 
+// Searching temporarily reveals matches without disturbing the normal folder layout.
+const openFolders = new Set(),
+  closedMatches = new Set();
+function planButton(p) {
+  const btn = el("button", "plan"),
+    tick = el("span", "tick");
+  tick.append(icon("check"));
+  btn.dataset.key = p.slug;
+  btn.setAttribute("aria-pressed", String(selection.has(p.slug)));
+  btn.setAttribute("aria-label", `${p.plan}, ${fee(p.fee)} per month`);
+  btn.append(
+    tick,
+    el("span", "grow", tierName(p)),
+    el("span", "price", fee(p.fee)),
+  );
+  btn.onclick = () => {
+    if (selection.has(p.slug)) selection.delete(p.slug);
+    else selection.add(p.slug);
+    update();
+  };
+  return btn;
+}
+function planFolder({ group, name, tiers }, filtering) {
+  const folder = el("div", "folder"),
+    header = el("button", "provider"),
+    body = el("div", "tiers"),
+    checked = tiers.filter((p) => selection.has(p.slug));
+  body.id = `tiers-${group}`;
+  body.hidden = filtering ? closedMatches.has(group) : !openFolders.has(group);
+  body.append(...tiers.map(planButton));
+  header.dataset.key = `folder-${group}`;
+  header.setAttribute("aria-controls", body.id);
+  header.setAttribute("aria-expanded", String(!body.hidden));
+  const summary =
+    checked.length === 1
+      ? tierName(checked[0])
+      : checked.length
+        ? `${checked.length} selected`
+        : `${tiers.length} ${tiers.length === 1 ? "plan" : "plans"}`;
+  header.title = checked.map((p) => p.plan).join(", ") || name;
+  header.setAttribute(
+    "aria-label",
+    `${name}, ${checked.length} of ${tiers.length} selected`,
+  );
+  header.append(
+    logo(tiers[0]),
+    el("span", "grow", name),
+    el("span", checked.length ? "summary selected" : "summary", summary),
+    icon("chevron-right"),
+  );
+  header.onclick = () => {
+    body.hidden = !body.hidden;
+    header.setAttribute("aria-expanded", String(!body.hidden));
+    const state = filtering ? closedMatches : openFolders;
+    if (state.has(group)) state.delete(group);
+    else state.add(group);
+    if (!body.hidden) {
+      const list = $("plans");
+      const bounds = folder.getBoundingClientRect();
+      const viewport = list.getBoundingClientRect();
+      const overflow = bounds.bottom - viewport.bottom;
+      if (overflow > 0)
+        list.scrollTop += Math.min(
+          overflow + 6,
+          Math.max(0, bounds.top - viewport.top),
+        );
+    }
+  };
+  folder.append(header, body);
+  return folder;
+}
 function renderList() {
   const container = $("plans");
   const focused = document.activeElement,
@@ -130,14 +208,20 @@ function renderList() {
     ? "Show all plans"
     : "Show selected plans only";
   $("mobileCount").textContent = `Compare plans · ${selection.size} selected`;
-  $("matches").textContent = `${shown.length} of ${plans.length} plans`;
+  const filtered = !!(
+    list.min ||
+    list.max ||
+    list.groups.length ||
+    list.billing !== "any"
+  );
+  const filtering = filtered || selectedOnly || !!$("search").value.trim();
+  $("matches").textContent = filtering
+    ? `${shown.length} of ${plans.length} plans`
+    : `${plans.length} plans`;
   $("matching").hidden = !shown.length || shown.length === plans.length;
   $("replace").textContent =
     `Compare ${shown.length} ${shown.length === 1 ? "match" : "matches"}`;
-  $("filterPlans").classList.toggle(
-    "active",
-    !!(list.min || list.max || list.groups.length || list.billing !== "any"),
-  );
+  $("filterPlans").classList.toggle("active", filtered);
   $("selectAll").disabled = shown.every((p) => selection.has(p.slug));
   $("clear").disabled = !shown.some((p) => selection.has(p.slug));
   $("clear").title = "Deselect listed plans";
@@ -151,35 +235,7 @@ function renderList() {
     }) || "custom";
   const scroll = container.scrollTop;
   container.replaceChildren(
-    ...shown.map((p) => {
-      const row = el("div", "plan"),
-        btn = el("button", "toggle"),
-        tick = el("span", "tick");
-      tick.append(icon("check"));
-      btn.dataset.key = p.slug;
-      btn.setAttribute("aria-pressed", String(selection.has(p.slug)));
-      btn.setAttribute("aria-label", `${p.plan}, ${fee(p.fee)} per month`);
-      btn.append(
-        logo(p),
-        el("span", "grow", p.plan),
-        el("span", "price", fee(p.fee)),
-        tick,
-      );
-      btn.onclick = () => {
-        if (selection.has(p.slug)) selection.delete(p.slug);
-        else selection.add(p.slug);
-        update();
-      };
-      const only = el("button", "only", "Only");
-      only.dataset.key = `only-${p.slug}`;
-      only.setAttribute("aria-label", `Only ${p.plan}`);
-      only.onclick = () => {
-        selection = new Set([p.slug]);
-        update();
-      };
-      row.append(btn, only);
-      return row;
-    }),
+    ...providerFolders(shown).map((folder) => planFolder(folder, filtering)),
   );
   if (!shown.length) {
     const reset = el("button", "link", "Show all plans");
@@ -198,6 +254,11 @@ function renderList() {
       $("chosen")
     ).focus({ preventScroll: true });
 }
+function showMatches() {
+  closedMatches.clear();
+  $("plans").scrollTop = 0;
+  renderList();
+}
 function resetList() {
   list = blankList();
   selectedOnly = false;
@@ -206,8 +267,7 @@ function resetList() {
 }
 $("chosen").onclick = () => {
   selectedOnly = !selectedOnly;
-  $("plans").scrollTop = 0;
-  renderList();
+  showMatches();
 };
 $("scope").onchange = (e) => {
   selection = new Set(preset(plans, e.target.value));
@@ -215,6 +275,7 @@ $("scope").onchange = (e) => {
   update();
 };
 $("reset").onclick = () => {
+  openFolders.clear();
   resetList();
   filters = blankChart();
   selection = new Set(preset(plans, "five"));
@@ -222,10 +283,7 @@ $("reset").onclick = () => {
   selected = null;
   update();
 };
-$("search").oninput = () => {
-  $("plans").scrollTop = 0;
-  renderList();
-};
+$("search").oninput = showMatches;
 $("selectAll").onclick = () => {
   shown.forEach((p) => selection.add(p.slug));
   update();
@@ -264,8 +322,7 @@ $("planFilters").onsubmit = (e) => {
   }
   list = { min, max, billing: $("billing").value, groups: checks("providers") };
   modal.close();
-  $("plans").scrollTop = 0;
-  renderList();
+  showMatches();
 };
 $("filters").onclick = () => {
   for (const key of ["floor", "model", "ceiling"]) $(key).value = filters[key];
@@ -470,7 +527,7 @@ function update(pointKey) {
   $("filterCount").textContent = n;
   $("filters").classList.toggle("active", n > 0);
   $("count").textContent =
-    `${results.length} configurations · ${frontier.length} frontier points`;
+    `${results.length} configuration${results.length === 1 ? "" : "s"} · ${frontier.length} frontier point${frontier.length === 1 ? "" : "s"}`;
   $("empty").hidden = !!results.length;
   $("emptyText").textContent = selection.size
     ? "No configurations match these filters"
@@ -523,7 +580,7 @@ async function start() {
     (g) => providers[g][0],
   );
   checkboxes("efforts", efforts, (e) => e[0].toUpperCase() + e.slice(1));
-  $("date").textContent =
+  $("mobileDate").textContent = $("date").textContent =
     "Updated " +
     new Date(snapshot.asOf + "T00:00:00Z").toLocaleDateString("en-US", {
       month: "short",

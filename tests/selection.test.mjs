@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   catalog,
+  providerFolders,
+  tierName,
   preset,
   filterChart,
   filterList,
@@ -71,6 +73,37 @@ const points = [
   },
 ];
 const plans = catalog(points);
+test("folders keep each tier once in price order and preserve the catalog", () => {
+  const expanded = catalog([
+    ...points,
+    {
+      slug: "claude-pro-yearly",
+      plan: "Claude Pro yearly",
+      fee: 16.67,
+      model: "Opus",
+    },
+    { slug: "cursor-plus", plan: "Grok Build Plus", fee: 8, model: "Grok" },
+  ]);
+  const original = [...expanded];
+  const folders = providerFolders(expanded);
+  assert.deepEqual(
+    folders.map(({ name, tiers }) => [name, tiers.map(tierName)]),
+    [
+      ["Claude", ["Pro yearly", "Pro", "Ultra"]],
+      ["Google AI", ["Pro"]],
+      ["Mistral", ["Student"]],
+      ["Grok", ["Build Plus"]],
+    ],
+  );
+  assert.deepEqual(expanded, original);
+  assert.deepEqual(
+    providerFolders(filterList(expanded, "mistral", blankList())).map(
+      (f) => f.group,
+    ),
+    ["mistral"],
+  );
+  assert.deepEqual(providerFolders([]), []);
+});
 test("presets keep distinct tiers and exclude special plans from individual budgets", () => {
   assert.equal(plans.length, 4);
   assert.deepEqual(preset(plans, "budget"), ["claude-pro", "google-ai-pro"]);

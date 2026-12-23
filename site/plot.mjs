@@ -84,9 +84,9 @@ export function createPlot(plot, tip, select) {
       height = plot.clientHeight,
       small = width < 530;
     if (!results.length || !width || !height) return;
-    const left = small ? 29 : 39,
-      right = width - (small ? 14 : 22),
-      top = small ? 35 : 39,
+    const left = small ? 36 : 52,
+      right = width - (small ? 15 : 20),
+      top = small ? 31 : 37,
       bottom = height - 51;
     const scores = results.map((p) => p.score),
       lowest = Math.min(...scores),
@@ -118,7 +118,7 @@ export function createPlot(plot, tip, select) {
     svg(grad, "stop", {
       offset: "0%",
       "stop-color": "var(--accent)",
-      "stop-opacity": 0.095,
+      "stop-opacity": 0.075,
     });
     svg(grad, "stop", {
       offset: "100%",
@@ -134,10 +134,22 @@ export function createPlot(plot, tip, select) {
       d: `${steps}H${right}V${bottom}H${x(frontier[0].cost)}Z`,
       fill: "url(#shade)",
     });
-    add("text", { x: 0, y: 13, class: "axis" }, "Coding score ↑");
+    add(
+      "text",
+      {
+        transform: `translate(${small ? 9 : 12} ${(top + bottom) / 2}) rotate(-90)`,
+        "text-anchor": "middle",
+        class: "axis",
+      },
+      "Coding score",
+    );
     for (let n = minScore; n <= minScore + span; n += interval) {
       add("path", { class: "grid", d: `M${left} ${y(n)}H${right}` });
-      add("text", { x: left - 11, y: y(n) + 4, "text-anchor": "end" }, n);
+      add(
+        "text",
+        { x: left - (small ? 5 : 10), y: y(n) + 4, "text-anchor": "end" },
+        n,
+      );
     }
     let prev = -100;
     const ticks = [];
@@ -162,7 +174,7 @@ export function createPlot(plot, tip, select) {
       );
     for (const n of ticks) {
       const px = x(n);
-      add("path", { class: "grid", d: `M${px} ${top}V${bottom}` });
+      add("path", { class: "grid vertical", d: `M${px} ${top}V${bottom - 6}` });
       add(
         "text",
         { x: px, y: bottom + 15, "text-anchor": "middle" },
@@ -177,7 +189,7 @@ export function createPlot(plot, tip, select) {
         "text-anchor": "middle",
         class: "axis",
       },
-      "Cost per attempt · log scale →",
+      "Cost per attempt (log scale)",
     );
     add("path", {
       d: steps,
@@ -229,13 +241,10 @@ export function createPlot(plot, tip, select) {
       );
       const w = node.getComputedTextLength() + 5;
       for (const [dx, dy] of [
-        [12, -12],
+        [12, -15],
         [12, 24],
-        [-w - 12, -12],
+        [-w - 12, -15],
         [-w - 12, 24],
-        [12, -27],
-        [-w - 12, -27],
-        [12, 37],
       ]) {
         const l = px + dx,
           r = l + w,
@@ -244,9 +253,11 @@ export function createPlot(plot, tip, select) {
         if (
           l < left ||
           r > width - 1 ||
-          t < 15 ||
+          t < 2 ||
           b > bottom ||
-          boxes.some((a) => a.l < r && a.r > l && a.t < b && a.b > t) ||
+          boxes.some(
+            (a) => a.l < r + 12 && a.r > l - 12 && a.t < b + 6 && a.b > t - 6,
+          ) ||
           coords.some(
             (a) => a.x > l - 6 && a.x < r + 6 && a.y > t - 6 && a.y < b + 6,
           )
@@ -257,7 +268,7 @@ export function createPlot(plot, tip, select) {
         add("path", {
           stroke: "var(--muted)",
           "data-group": p.group,
-          d: `M${px} ${py}l${dx > 0 ? 10 : -10} ${dy - 4}`,
+          d: `M${px + (dx > 0 ? 4 : -4)} ${py + (dy > 0 ? 8 : -8)}L${px + (dx > 0 ? 10 : -10)} ${py + dy - 4}`,
         });
         node.setAttribute("x", l);
         node.setAttribute("y", py + dy);
@@ -267,15 +278,10 @@ export function createPlot(plot, tip, select) {
     }
     tag(frontier[0]);
     tag(frontier.at(-1));
-    for (const n of [57, 48, 53, 45, 59])
-      tag(frontier.find((p) => p.score >= n));
-    if (!small)
-      for (const g of ["chatgpt", "google", "mistral"])
-        tag(
-          results
-            .filter((p) => p.group === g)
-            .sort((a, b) => b.score - a.score)[0],
-        );
+    if (!small) {
+      tag(frontier[Math.floor(frontier.length / 2)]);
+      tag(frontier[Math.floor(frontier.length / 4)]);
+    }
     cursor = add("circle", {
       id: "cursor",
       r: 10.7,

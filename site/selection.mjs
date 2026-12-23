@@ -49,6 +49,18 @@ export function catalog(rows) {
       rank(a) - rank(b) || a.fee - b.fee || a.plan.localeCompare(b.plan),
   );
 }
+export function providerFolders(plans) {
+  return Object.keys(providers).flatMap((group) => {
+    const tiers = plans.filter((p) => p.group === group);
+    if (!tiers.length) return [];
+    tiers.sort((a, b) => a.fee - b.fee || a.plan.localeCompare(b.plan));
+    return [{ group, name: providers[group][0], tiers }];
+  });
+}
+export function tierName({ plan, group }) {
+  const prefix = providers[group][0] + " ";
+  return plan.startsWith(prefix) ? plan.slice(prefix.length) : plan;
+}
 export function preset(plans, key) {
   return plans
     .filter((p) => {
@@ -80,7 +92,15 @@ export function filterList(plans, query, filters) {
       (!max || p.fee <= Number(max)) &&
       (billing === "any" || p.special === (billing === "special")) &&
       (!groups.length || groups.includes(p.group)) &&
-      matches(query, [p.plan, providers[p.group][2], ...p.models].join(" ")),
+      matches(
+        query,
+        [
+          p.plan,
+          providers[p.group][0],
+          providers[p.group][2],
+          ...p.models,
+        ].join(" "),
+      ),
   );
 }
 export function filterChart(points, selection, filters) {

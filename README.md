@@ -7,10 +7,12 @@ served as JavaScript. No build, database, external scripts, or API key is needed
 
 ## Comparing plans
 
-Search by plan, provider or included model. Filter the list by price, billing
-and provider, then use **Compare matches** to replace the selection, **Select
-all** to add matches, or **Only** to isolate one tier. Click the selected count
-to see just those plans. Chart filters separately limit models, reasoning
+Open a provider to select individual tiers, ordered by monthly cost. Closing a
+folder keeps those tiers selected. Search by plan, provider or included model,
+or filter by price, billing and provider. Matching folders open automatically.
+Use **Compare matches** to replace the selection or **Select all** to add
+matches. Click the selected count to see just those plans.
+Chart filters separately limit models, reasoning
 efforts, scores, costs and evidence. The frontier is recalculated on those
 points. Select the model in the detail panel to search all visible setups.
 
