@@ -1,10 +1,14 @@
 import { compare, samePoint, withCost } from "./frontier.mjs";
+import { combination } from "./budget.mjs";
 import {
   createPlot,
   display,
   costLabel,
   color,
   comparisonText,
+  fee,
+  taskLabel,
+  accountsLabel,
 } from "./plot.mjs";
 import {
   providers,
@@ -57,10 +61,10 @@ function logo(p) {
   img.src = `./assets/${file}.svg`;
   return img;
 }
-const fee = (n) => `$${Number(n.toFixed(2))}`;
 const modal = $("modal");
 const chart = createPlot($("plot"), $("tip"), choose);
 let plans, points, efforts, selection, filters, selected, highlight;
+let worker;
 let list = blankList(),
   selectedOnly = false,
   shown = [],
@@ -72,6 +76,7 @@ function openDialog(id, title) {
     "method",
     "sharing",
     "chartFilters",
+    "budgetForm",
     "planFilters",
     "browse",
   ])
@@ -311,7 +316,26 @@ $("planFilters").onsubmit = (e) => {
   modal.close();
   showMatches();
 };
+$("budget").onclick = () => {
+  $("amount").value = filters.budget;
+  $("twice").checked = filters.twice;
+  $("removeBudget").disabled = !filters.budget;
+  openDialog("budgetForm", "Monthly budget");
+  $("amount").focus();
+};
+function setBudget(budget, twice) {
+  filters.budget = budget;
+  filters.twice = twice;
+  modal.close();
+  update();
+}
+$("budgetForm").onsubmit = (e) => {
+  e.preventDefault();
+  setBudget(String($("amount").valueAsNumber), $("twice").checked);
+};
+$("removeBudget").onclick = () => setBudget("", false);
 $("filters").onclick = () => {
+  $("filterNote").hidden = !filters.budget;
   for (const key of ["floor", "model", "ceiling"]) $(key).value = filters[key];
   for (const key of ["strict", "reliable"]) $(key).checked = filters[key];
   checks("efforts", filters.efforts);
@@ -320,6 +344,7 @@ $("filters").onclick = () => {
 $("chartFilters").onsubmit = (e) => {
   e.preventDefault();
   filters = {
+    ...filters,
     model: $("model").value.trim(),
     floor: $("floor").value,
     ceiling: $("ceiling").value,
@@ -364,6 +389,12 @@ document.addEventListener("keydown", (e) => {
 });
 
 function renderLegend() {
+  $("legend").hidden = !!filters.budget;
+  if (filters.budget) {
+    highlight = null;
+    chart.emphasize(null);
+    return;
+  }
   const groups = Object.keys(providers).filter((g) =>
     results.some((p) => p.group === g),
   );
@@ -397,13 +428,45 @@ function renderLegend() {
   );
   chart.emphasize(highlight);
 }
+function source(p) {
+  return p.slug === "google-ai-pro-student"
+    ? "https://one.google.com/ai-student"
+    : `https://subvalue.app/plans/${encodeURIComponent(p.slug)}/`;
+}
+function accountRow(p) {
+  const row = el("div", "row account");
+  const link = el("a", "", p.plan);
+  link.href = source(p);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.append(icon("arrow-up-right"));
+  const name = el("span", "grow");
+  name.append(link, el("small", "", `${p.model} · ${p.effort} effort`));
+  const values = el(
+    "span",
+    "",
+    `${taskLabel(p.attempts)} tasks · ${fee(p.fee)}`,
+  );
+  values.append(el("small", "", `${p.score.toFixed(2)} score`));
+  row.append(logo(p), name, values);
+  return row;
+}
 function inspect() {
   const p = selected;
   $("details").hidden = !p;
   if (!p) return;
-  $("selectedLogo").replaceChildren(logo(p));
-  $("name").textContent = p.model;
-  $("subtitle").textContent = `${p.plan} · ${p.effort} effort`;
+  $("selectedLogo").replaceChildren(p.parts ? icon("layers-3") : logo(p));
+  $("name").textContent = p.parts ? accountsLabel(p) : p.model;
+  $("subtitle").textContent = p.parts
+    ? "Browse combinations"
+    : `${p.plan} · ${p.effort} effort`;
+  $("pick").setAttribute(
+    "aria-label",
+    p.parts ? "Browse combinations" : "Browse configurations",
+  );
+  $("accounts").hidden = !p.parts;
+  $("accounts").replaceChildren(...(p.parts || []).map(accountRow));
+  $("scoreLabel").textContent = p.parts ? "Avg. score" : "Coding score";
   $("frontBadge").hidden = !!p.better;
   $("fee").textContent = fee(p.fee);
   $("score").textContent = p.score.toFixed(2);
@@ -414,21 +477,30 @@ function inspect() {
     p.attempts < 10
       ? p.attempts.toFixed(1)
       : Math.round(p.attempts).toLocaleString("en-US");
-  const ties = results.filter((q) => q.id !== p.id && samePoint(q, p));
   $("comparison").hidden = !p.better;
   $("comparison").textContent = comparisonText(p);
+  $("prev").disabled = $("next").disabled = !p.better && frontier.length < 2;
+  $("source").hidden = !!p.parts;
+  if (p.parts) {
+    $("fact").textContent =
+      `${fee(Math.max(0, +filters.budget - p.fee))} left in budget${p.weak ? " · Includes estimated data" : ""}`;
+    return;
+  }
+  const ties = results.filter((q) => q.id !== p.id && samePoint(q, p));
   const student = p.slug === "google-ai-pro-student";
   $("fact").textContent =
     (ties.length
       ? `Tied with ${ties.length} other setup${ties.length > 1 ? "s" : ""}. `
-      : "") + `Benchmark: ${p.benchmark} · ${student ? "Pro quota" : "Quota"}: ${p.quota}`;
-  $("source").href = student
-    ? "https://one.google.com/ai-student"
-    : `https://subvalue.app/plans/${encodeURIComponent(p.slug)}/`;
-  $("prev").disabled = $("next").disabled = !p.better && frontier.length < 2;
+      : "") +
+    `Benchmark: ${p.benchmark} · ${student ? "Pro quota" : "Quota"}: ${p.quota}`;
+  $("source").href = source(p);
 }
 function saveLink() {
-  history.replaceState(null, "", encodeSelection(selection, filters, selected));
+  history.replaceState(
+    null,
+    "",
+    encodeSelection(selection, filters, results.length ? selected : null),
+  );
 }
 function choose(p) {
   selected = p;
@@ -437,10 +509,10 @@ function choose(p) {
   saveLink();
 }
 function move(dir) {
-  let j = frontier.findIndex((p) => samePoint(p, selected));
+  let j = frontier.indexOf(selected);
   if (j < 0) j = dir > 0 ? -1 : 0;
   const point = frontier[(j + dir + frontier.length) % frontier.length];
-  choose(results.find((p) => p.id === point.id));
+  choose(point);
 }
 $("prev").onclick = () => move(-1);
 $("next").onclick = () => move(1);
@@ -449,30 +521,49 @@ function browse() {
   const matchesQuery = results.filter(
     (p) =>
       (!$("efficient").checked || !p.better) &&
-      matches($("find").value, display(p)),
+      (!$("find").value || matches($("find").value, display(p))),
   );
   if (sort !== "cost") matchesQuery.sort((a, b) => b[sort] - a[sort]);
-  $("configs").replaceChildren(
-    ...matchesQuery.map((p) => {
-      const btn = el("button"),
-        name = el("span", "grow", p.model + " · " + p.effort);
-      name.append(
-        el(
-          "small",
-          "",
-          `${p.plan} · ${Math.round(p.attempts).toLocaleString("en-US")} tasks/mo`,
-        ),
-      );
-      const value = el("span", "", costLabel(p.cost));
-      value.append(el("small", "", p.score.toFixed(2) + " score"));
-      btn.append(logo(p), name, value);
-      btn.onclick = () => {
-        modal.close();
-        choose(p);
-      };
-      return btn;
-    }),
-  );
+  else if (filters.budget) matchesQuery.sort((a, b) => a.cost - b.cost);
+  $("configs").replaceChildren();
+  let offset = 0;
+  const more = el("button", "", "Show more");
+  function page() {
+    more.remove();
+    $("configs").append(
+      ...matchesQuery.slice(offset, offset + 100).map((p) => {
+        const btn = el("button"),
+          name = el(
+            "span",
+            "grow",
+            p.parts
+              ? `${taskLabel(p.attempts)} tasks/mo · ${fee(p.fee)}`
+              : p.model + " · " + p.effort,
+          );
+        name.append(
+          el(
+            "small",
+            "",
+            p.parts
+              ? display(p)
+              : `${p.plan} · ${Math.round(p.attempts).toLocaleString("en-US")} tasks/mo`,
+          ),
+        );
+        const value = el("span", "", costLabel(p.cost));
+        value.append(el("small", "", p.score.toFixed(2) + " score"));
+        btn.append(p.parts ? icon("layers-3") : logo(p), name, value);
+        btn.onclick = () => {
+          modal.close();
+          choose(p);
+        };
+        return btn;
+      }),
+    );
+    offset += 100;
+    if (offset < matchesQuery.length) $("configs").append(more);
+  }
+  more.onclick = page;
+  page();
   if (!matchesQuery.length)
     $("configs").append(el("p", "message", "No matching setups."));
   $("configs").scrollTop = 0;
@@ -480,8 +571,13 @@ function browse() {
 $("pick").onclick = () => {
   $("find").value = "";
   $("efficient").checked = false;
+  $("efficient").parentElement.hidden = !!filters.budget;
+  $("sort").value = filters.budget ? "attempts" : "cost";
   browse();
-  openDialog("browse", "Browse configurations");
+  openDialog(
+    "browse",
+    filters.budget ? "Frontier combinations" : "Browse configurations",
+  );
   $("find").focus();
 };
 $("find").oninput = $("sort").onchange = $("efficient").onchange = browse;
@@ -506,39 +602,120 @@ function draw() {
   chart.draw(results, frontier, selected);
 }
 function update(pointKey) {
+  worker?.terminate();
+  worker = null;
   renderList();
-  ({ results, frontier } = compare(filterChart(points, selection, filters)));
-  const n = Object.values(filters).filter((v) =>
+  const eligible = filterChart(points, selection, filters);
+  const { budget, twice, ...chartFilters } = filters;
+  $("chartTitle").textContent = budget
+    ? "Tasks vs. average score"
+    : "Cost vs. coding score";
+  $("budgetLabel").textContent = budget ? `${fee(+budget)}/mo` : "Budget";
+  $("budget").classList.toggle("active", !!budget);
+  $("budget").setAttribute(
+    "aria-label",
+    budget ? `Change monthly budget: ${fee(+budget)}` : "Set monthly budget",
+  );
+  $("budgetNote").hidden = !budget;
+  $("budgetNote").textContent =
+    `${twice ? "Up to two accounts" : "One account"} per provider · More tasks and higher scores are better.`;
+  $("plot").setAttribute("role", budget ? "group" : "img");
+  $("plot").setAttribute(
+    "aria-label",
+    budget
+      ? "Pareto frontier of average coding score versus monthly tasks. Browse combinations below to inspect points."
+      : "Pareto frontier of coding score versus cost per task. Browse configurations below to inspect points.",
+  );
+  const n = Object.values(chartFilters).filter((v) =>
     Array.isArray(v) ? v.length : v,
   ).length;
   $("filterCount").hidden = !n;
   $("filterCount").textContent = n;
   $("filters").classList.toggle("active", n > 0);
-  $("empty").hidden = !!results.length;
+  $("recover").hidden = false;
   $("emptyText").textContent = selection.size
     ? "No configurations match these filters"
     : "Select plans to compare";
   $("recover").textContent = selection.size
     ? "Clear chart filters"
     : "Restore all plans";
+  $("recover").onclick = () => {
+    if (!selection.size) $("reset").click();
+    else {
+      filters = { ...blankChart(), budget, twice };
+      update();
+    }
+  };
+  if (!budget || !eligible.length) {
+    ({ results } = compare(eligible));
+    // Keep ties reachable with the arrows, starting with the largest quota.
+    frontier = results
+      .filter((p) => !p.better)
+      .sort((a, b) =>
+        samePoint(a, b) ? b.attempts - a.attempts : a.cost - b.cost,
+      );
+    finish(pointKey);
+    return;
+  }
+  results = frontier = [];
+  const minimum = Math.min(...eligible.map((p) => p.fee));
+  $("recover").textContent = "Edit budget";
+  $("recover").onclick = () => $("budget").click();
+  if (minimum > +budget) {
+    $("emptyText").textContent = `Matching plans start at ${fee(minimum)}/mo`;
+    finish(pointKey);
+    return;
+  }
+  $("details").hidden = true;
+  $("empty").hidden = false;
+  $("emptyText").textContent = "Finding combinations…";
+  $("recover").onclick = () => setBudget("", false);
+  $("recover").textContent = "Clear budget";
+  renderLegend();
+  draw();
+  if (pointKey === undefined) saveLink();
+  function failed() {
+    worker?.terminate();
+    worker = null;
+    $("emptyText").textContent =
+      "Couldn’t calculate combinations. Try fewer plans or a smaller budget.";
+  }
+  try {
+    const job = (worker = new Worker(
+      new URL("./budget-worker.mjs", import.meta.url),
+      { type: "module" },
+    ));
+    job.onerror = () => {
+      if (worker === job) failed();
+    };
+    job.onmessage = ({ data }) => {
+      if (worker !== job) return;
+      job.terminate();
+      worker = null;
+      results = frontier = data.map(combination);
+      finish(pointKey);
+    };
+    job.postMessage({ points: eligible, budget: +budget, twice });
+  } catch {
+    failed();
+  }
+}
+function finish(pointKey) {
+  $("empty").hidden = !!results.length;
   selected =
     results.find((p) =>
-      pointKey ? setupKey(p) === pointKey : p.id === selected?.id,
+      pointKey
+        ? setupKey(p) === pointKey
+        : !filters.budget && p.id === selected?.id,
     ) ??
-    results.find((p) => !p.better && p.score >= 57) ??
-    results[0];
+    (filters.budget ? results.at(-1) : null) ??
+    frontier.find((p) => p.score >= 57) ??
+    frontier[0];
   renderLegend();
   inspect();
   draw();
   if (pointKey === undefined) saveLink();
 }
-$("recover").onclick = () => {
-  if (!selection.size) $("reset").click();
-  else {
-    filters = blankChart();
-    update();
-  }
-};
 function loadLink() {
   const link = decodeSelection(location.hash, plans, efforts);
   selection = link.selection;

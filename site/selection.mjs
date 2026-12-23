@@ -83,6 +83,8 @@ export const blankChart = () => ({
   efforts: [],
   strict: false,
   reliable: false,
+  budget: "",
+  twice: false,
 });
 export function filterList(plans, query, filters) {
   const { min, max, billing, groups } = filters;
@@ -120,7 +122,9 @@ export function filterChart(points, selection, filters) {
       (!reliable || !["estimated", "assumed", "anecdotal"].includes(p.quota)),
   );
 }
-export const setupKey = (p) => JSON.stringify([p.slug, p.model, p.effort]);
+const identity = (p) => [p.slug, p.model, p.effort];
+export const setupKey = (p) =>
+  JSON.stringify(p.parts ? p.parts.map(identity).sort() : identity(p));
 export function encodeSelection(selection, filters, selected) {
   const query = new URLSearchParams({ plans: [...selection].join(",") });
   for (const [key, value] of Object.entries(filters)) {
@@ -157,5 +161,10 @@ export function decodeSelection(hash, plans, efforts) {
     .filter((e) => efforts.includes(e));
   filters.strict = query.get("strict") === "1";
   filters.reliable = query.get("reliable") === "1";
+  const budget = query.get("budget");
+  if (/^\d{1,8}(\.\d{1,2})?$/.test(budget) && +budget > 0) {
+    filters.budget = String(+budget);
+    filters.twice = query.get("twice") === "1";
+  }
   return { selection, filters, point: query.get("point") };
 }

@@ -1,7 +1,15 @@
 export const color = (group) => `var(--${group})`;
 export const costLabel = (n) =>
   n < 1 ? `${Number((n * 100).toPrecision(3))}¢` : `$${n.toFixed(2)}`;
-export const display = (p) => `${p.plan} · ${p.model} · ${p.effort}`;
+export const display = (p) =>
+  p.parts
+    ? p.parts.map(display).join(" + ")
+    : `${p.plan} · ${p.model} · ${p.effort}`;
+export const taskLabel = (n) =>
+  n.toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 1 : 0 });
+export const fee = (n) => `$${Number(n.toFixed(2))}`;
+export const accountsLabel = (p) =>
+  `${p.parts.length} account${p.parts.length === 1 ? "" : "s"} · ${fee(p.fee)}/mo`;
 export function comparisonText({ better, score, cost }) {
   if (!better) return "";
   const setup = `${better.plan} (${better.model}, ${better.effort} effort)`;
@@ -24,17 +32,66 @@ function svg(parent, tag, attributes, text) {
   return node;
 }
 
+const byTasks = (a, b) =>
+  b.p.attempts - a.p.attempts || b.p.score - a.p.score || a.p.fee - b.p.fee;
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Every setup keeps its own position. Paint the highest-volume dot last.
+// On the monotone budget staircase, only give a marker and pointer target
+// to the highest-volume point where the frontier rings would overlap.
+export function plotMarkers(points) {
+  if (!points[0]?.p.parts) return [...points].sort((a, b) => byTasks(b, a));
+  const visible = [];
+  for (let i = points.length - 1; i >= 0; i--) {
+    const point = points[i],
+      last = visible.at(-1);
+    if (!last || distance(last, point) >= 16) visible.push(point);
+  }
+  return visible.reverse();
+}
+
+export function hitTest(markers, pointer, highlight) {
+  let nearest,
+    best = 14;
+  let top;
+  for (const dot of markers) {
+    const d = distance(dot, pointer);
+    if (
+      d < best ||
+      (d === best &&
+        nearest &&
+        (nearest.p.group !== highlight || dot.p.group === highlight))
+    ) {
+      nearest = dot;
+      best = d;
+    }
+    if (
+      d <= dot.radius &&
+      (!top || top.p.group !== highlight || dot.p.group === highlight)
+    )
+      top = dot;
+  }
+  return top ?? nearest;
+}
+
 export function createPlot(plot, tip, select) {
   let coords = [],
+    markers = [],
     selected,
     highlight,
-    cursor;
+    cursor,
+    center;
   function mark(p) {
-    const dot = coords.find((a) => a.p.id === p?.id);
+    const dot = coords.find((a) => a.p === p);
     if (!dot) return;
     cursor.setAttribute("cx", dot.x);
     cursor.setAttribute("cy", dot.y);
-    cursor.setAttribute("stroke", color(dot.p.group));
+    cursor.setAttribute("stroke", color(p.group));
+    center.setAttribute("cx", dot.x);
+    center.setAttribute("cy", dot.y);
+    center.setAttribute("r", dot.radius);
+    center.setAttribute("fill", p.weak ? "var(--card)" : color(p.group));
+    center.setAttribute("stroke", p.weak ? color(p.group) : "var(--card)");
   }
   function focus(p) {
     selected = p;
@@ -48,19 +105,11 @@ export function createPlot(plot, tip, select) {
   }
   function near(e) {
     const rect = plot.getBoundingClientRect();
-    let best = 14,
-      hit;
-    for (const a of coords) {
-      const d = Math.hypot(
-        a.x - e.clientX + rect.left,
-        a.y - e.clientY + rect.top,
-      );
-      if (d < best || (d === best && a.p.group === highlight)) {
-        best = d;
-        hit = a;
-      }
-    }
-    return hit;
+    return hitTest(
+      markers,
+      { x: e.clientX - rect.left, y: e.clientY - rect.top },
+      highlight,
+    );
   }
   function hover(hit) {
     plot.style.cursor = hit ? "pointer" : "default";
@@ -73,8 +122,10 @@ export function createPlot(plot, tip, select) {
     mark(p);
     const name = document.createElement("b"),
       info = document.createElement("span");
-    name.textContent = `${p.plan} · ${p.model}`;
-    info.textContent = `${p.effort} · ${costLabel(p.cost)} per task · ${p.score.toFixed(2)} score`;
+    name.textContent = p.parts ? accountsLabel(p) : `${p.plan} · ${p.model}`;
+    info.textContent = p.parts
+      ? `${taskLabel(p.attempts)} tasks/mo · ${p.score.toFixed(2)} avg. score`
+      : `${p.effort} · ${costLabel(p.cost)} per task · ${p.score.toFixed(2)} score · ${taskLabel(p.attempts)} tasks/mo`;
     tip.replaceChildren(name, info);
     tip.hidden = false;
     tip.style.left = `${Math.max(0, Math.min(x - tip.offsetWidth / 2, plot.clientWidth - tip.offsetWidth))}px`;
@@ -91,19 +142,24 @@ export function createPlot(plot, tip, select) {
 
   function draw(results, frontier, current) {
     plot.replaceChildren();
-    coords = [];
+    coords = markers = [];
     tip.hidden = true;
     const width = plot.clientWidth,
       height = plot.clientHeight,
       small = width < 530;
     if (!results.length || !width || !height) return;
+    const budget = !!results[0].parts;
     const left = small ? 36 : 52,
       right = width - (small ? 15 : 20),
       top = small ? 31 : 37,
-      bottom = height - 51;
-    const scores = results.map((p) => p.score),
-      lowest = Math.min(...scores),
-      highest = Math.max(...scores);
+      bottom = height - (budget ? 59 : 51);
+    const axisValue = budget ? (p) => p.attempts : (p) => p.cost;
+    const lowest = budget
+        ? results.at(-1).score
+        : Math.min(...results.map((p) => p.score)),
+      highest = budget
+        ? results[0].score
+        : Math.max(...results.map((p) => p.score));
     const interval =
       highest - lowest > 35
         ? 10
@@ -115,13 +171,18 @@ export function createPlot(plot, tip, select) {
     const minScore = Math.floor(lowest / interval) * interval,
       maxScore = Math.ceil(highest / interval) * interval;
     const span = Math.max(maxScore - minScore, interval);
-    const minCost = results[0].cost * 0.8,
-      maxCost = results.at(-1).cost * 1.22;
+    const minX = axisValue(results[0]) * 0.8,
+      maxX = axisValue(results.at(-1)) * 1.22;
     const x = (n) =>
-      left +
-      (Math.log(n / minCost) / Math.log(maxCost / minCost)) * (right - left);
+      left + (Math.log(n / minX) / Math.log(maxX / minX)) * (right - left);
     const y = (n) => bottom - 6 - ((n - minScore) / span) * (bottom - top - 6);
-    coords = results.map((p) => ({ p, x: x(p.cost), y: y(p.score) }));
+    coords = results.map((p) => ({
+      p,
+      x: x(axisValue(p)),
+      y: y(p.score),
+      radius: !p.better ? 4.5 : results.length > 150 ? 3.5 : 4.7,
+    }));
+    markers = plotMarkers(coords);
     const add = (...args) => svg(plot, ...args);
     const grad = svg(add("defs", {}), "linearGradient", {
       id: "shade",
@@ -138,13 +199,18 @@ export function createPlot(plot, tip, select) {
       "stop-color": "var(--accent)",
       "stop-opacity": 0.003,
     });
-    const steps = frontier
+    // Trace from the volume end toward the score end in budget mode.
+    const path = budget ? [...frontier].reverse() : frontier;
+    const edge = budget ? left : right;
+    const steps = path
       .map((p, i) =>
-        i ? `H${x(p.cost)}V${y(p.score)}` : `M${x(p.cost)} ${y(p.score)}`,
+        i
+          ? `H${x(axisValue(p))}V${y(p.score)}`
+          : `M${x(axisValue(p))} ${y(p.score)}`,
       )
       .join("");
     add("path", {
-      d: `${steps}H${right}V${bottom}H${x(frontier[0].cost)}Z`,
+      d: `${steps}H${edge}V${bottom}H${x(axisValue(path[0]))}Z`,
       fill: "url(#shade)",
     });
     add(
@@ -154,7 +220,7 @@ export function createPlot(plot, tip, select) {
         "text-anchor": "middle",
         class: "axis",
       },
-      "Coding score",
+      budget ? "Average coding score" : "Coding score",
     );
     for (let n = minScore; n <= minScore + span; n += interval) {
       add("path", { class: "grid", d: `M${left} ${y(n)}H${right}` });
@@ -167,8 +233,8 @@ export function createPlot(plot, tip, select) {
     let prev = -100;
     const ticks = [];
     for (
-      let i = Math.floor(Math.log10(minCost));
-      i <= Math.ceil(Math.log10(maxCost));
+      let i = Math.floor(Math.log10(minX));
+      i <= Math.ceil(Math.log10(maxX));
       i++
     ) {
       for (const f of [1, 2, 5]) {
@@ -183,15 +249,21 @@ export function createPlot(plot, tip, select) {
       ticks.splice(
         0,
         ticks.length,
-        ...new Set([results[0].cost, results.at(-1).cost]),
+        ...new Set([axisValue(results[0]), axisValue(results.at(-1))]),
       );
+    if (budget && ticks.length === 2 && x(ticks[1]) - x(ticks[0]) < 50)
+      ticks.pop();
     for (const n of ticks) {
       const px = x(n);
       add("path", { class: "grid vertical", d: `M${px} ${top}V${bottom - 6}` });
       add(
         "text",
-        { x: px, y: bottom + 15, "text-anchor": "middle" },
-        n >= 1 && Number.isInteger(n) ? `$${n}` : costLabel(n),
+        { x: px, y: bottom + (budget ? 22 : 15), "text-anchor": "middle" },
+        budget
+          ? taskLabel(n)
+          : n >= 1 && Number.isInteger(n)
+            ? `$${n}`
+            : costLabel(n),
       );
     }
     add(
@@ -202,7 +274,7 @@ export function createPlot(plot, tip, select) {
         "text-anchor": "middle",
         class: "axis",
       },
-      "Cost per task (log scale)",
+      budget ? "Monthly tasks (log scale)" : "Cost per task (log scale)",
     );
     add("path", {
       d: steps,
@@ -212,16 +284,28 @@ export function createPlot(plot, tip, select) {
       "stroke-linejoin": "round",
     });
     add("path", {
-      d: `M${x(frontier.at(-1).cost)} ${y(frontier.at(-1).score)}H${right}`,
+      d: `M${x(axisValue(path.at(-1)))} ${y(path.at(-1).score)}H${edge}`,
       stroke: "var(--accent)",
       "stroke-dasharray": "4 5",
       opacity: 0.45,
     });
-    for (const { p, x: cx, y: cy } of [...coords].sort(
-      (a, b) => Number(!!b.p.better) - Number(!!a.p.better),
-    )) {
+    for (const hit of markers) {
+      const { p, x: cx, y: cy, radius } = hit;
       const dot = color(p.group),
         g = add("g", { "data-group": p.group });
+      if (budget) {
+        g.setAttribute("role", "button");
+        g.setAttribute("tabindex", "0");
+        g.setAttribute(
+          "aria-label",
+          `${taskLabel(p.attempts)} tasks, ${p.score.toFixed(2)} average score`,
+        );
+        g.onkeydown = (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          select(p);
+        };
+      }
       if (!p.better)
         svg(g, "circle", {
           cx,
@@ -234,7 +318,7 @@ export function createPlot(plot, tip, select) {
       svg(g, "circle", {
         cx,
         cy,
-        r: !p.better ? 4.5 : results.length > 150 ? 3.5 : 4.7,
+        r: radius,
         fill: p.weak ? "var(--card)" : dot,
         stroke: p.weak ? dot : "var(--card)",
         "stroke-width": p.weak ? 1.9 : 0.8,
@@ -245,12 +329,15 @@ export function createPlot(plot, tip, select) {
       labeled = new Set();
     function tag(p) {
       if (!p || labeled.has(p.id)) return;
-      const px = x(p.cost),
+      if (budget && !markers.some((c) => c.p === p)) return;
+      const px = x(axisValue(p)),
         py = y(p.score);
       const node = add(
         "text",
         { class: "tag", "data-group": p.group },
-        `${p.model}${p.effort === "default" ? "" : ` · ${p.effort}`}`,
+        budget
+          ? `${taskLabel(p.attempts)} tasks · ${p.score.toFixed(2)}`
+          : `${p.model}${p.effort === "default" ? "" : ` · ${p.effort}`}`,
       );
       const w = node.getComputedTextLength() + 5;
       for (const [dx, dy] of [
@@ -295,6 +382,7 @@ export function createPlot(plot, tip, select) {
       tag(frontier[Math.floor(frontier.length / 2)]);
       tag(frontier[Math.floor(frontier.length / 4)]);
     }
+    center = add("circle", { "pointer-events": "none", "stroke-width": 1.5 });
     cursor = add("circle", {
       id: "cursor",
       r: 10.7,

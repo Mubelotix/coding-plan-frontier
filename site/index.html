@@ -169,7 +169,13 @@
       <div id="workspace">
         <section id="chart" class="panel">
           <div class="heading row">
-            <h1 class="grow">Cost vs. coding score</h1>
+            <h1 class="grow" id="chartTitle">Cost vs. coding score</h1>
+            <button
+              id="budget"
+              title="Compare combinations within a monthly budget"
+            >
+              <i data-icon="wallet"></i><span id="budgetLabel">Budget</span>
+            </button>
             <button id="filters" aria-label="Chart filters">
               <i data-icon="sliders-horizontal"></i><span>Filters</span
               ><b id="filterCount" hidden></b>
@@ -184,14 +190,15 @@
             </button>
           </div>
           <div id="legend" aria-label="Highlight a provider"></div>
+          <div class="row" id="budgetNote" hidden></div>
           <div id="canvas">
             <svg
               id="plot"
-              role="img"
+              role="group"
               aria-label="Pareto frontier of coding score versus cost per task. Browse configurations below to inspect points."
             ></svg>
             <div id="tip" hidden></div>
-            <div id="empty" hidden>
+            <div id="empty" role="status" hidden>
               <i data-icon="chart-scatter"></i><strong id="emptyText"></strong
               ><button id="recover"></button>
             </div>
@@ -229,11 +236,17 @@
             <div title="API cost per task divided by plan cost per task">
               Subsidy<b id="subsidy"></b>
             </div>
-            <div>Coding score<b id="score"></b></div>
+            <div><span id="scoreLabel">Coding score</span><b id="score"></b></div>
             <div>Monthly tasks<b id="attempts"></b></div>
             <div>Monthly fee<b id="fee"></b></div>
           </div>
           <p id="comparison" hidden></p>
+          <div
+            id="accounts"
+            role="group"
+            aria-label="Accounts in this combination"
+            hidden
+          ></div>
           <div class="row evidence">
             <span id="fact"></span
             ><a id="source" target="_blank" rel="noopener"
@@ -294,7 +307,37 @@
           ><button class="primary">Show plans</button>
         </div>
       </form>
+      <form id="budgetForm" hidden>
+        <label
+          >Monthly budget (USD)
+          <input
+            id="amount"
+            type="number"
+            required
+            min="0.01"
+            max="99999999.99"
+            step="0.01"
+            inputmode="decimal"
+            placeholder="e.g. 50"
+        /></label>
+        <label class="inline"
+          ><input id="twice" type="checkbox" />Allow up to two accounts per
+          provider</label
+        >
+        <p>
+          Compare monthly tasks and average coding score across combinations of
+          your selected plans. Each task counts equally. With two accounts, you
+          can use the same plan twice.
+        </p>
+        <div class="row actions">
+          <button type="button" class="plain" id="removeBudget">Clear budget</button>
+          <button class="primary">Show frontier</button>
+        </div>
+      </form>
       <form id="chartFilters" hidden>
+        <p id="filterNote" hidden>
+          Filters apply to each account before plans are combined.
+        </p>
         <label
           >Model contains<input
             id="model"
@@ -357,7 +400,9 @@
         <div id="configs"></div>
       </div>
       <div id="sharing" hidden>
-        <p>Share the selected plans, chart filters and highlighted setup.</p>
+        <p>
+          Share the selected plans, budget, chart filters and highlighted setup.
+        </p>
         <div class="row">
           <input id="url" readonly aria-label="Comparison link" /><button
             class="primary"
@@ -371,13 +416,29 @@
         <p>
           Pick any mix of plans. Hover over a dot for details or select it to
           keep it in view. Click a provider in the chart legend to highlight its
-          dots. The arrows step through the frontier.
+          dots. When dots overlap, the setup with the most monthly tasks takes
+          priority. The arrows step through the frontier.
         </p>
         <h3>Reading the frontier</h3>
         <p>
           Higher scores and lower costs are better. The staircase shows the best
           score available at each cost limit. Only dots represent real
           configurations. Several setups may share one point.
+        </p>
+        <h3>Monthly budget</h3>
+        <p>
+          Set a spending limit to see the combinations that deliver the most
+          tasks at each average coding score. Higher and farther right is better.
+          We add up the monthly fees and task counts, then average the scores
+          and API costs across all tasks. For example, 300 tasks scoring 50 and
+          100 scoring 60 give an average score of 52.5.
+        </p>
+        <p>
+          Each account uses one model and effort. Filters apply to each account.
+          You can use one account per provider, or up to two if enabled. Check
+          eligibility and provider rules before buying. Single accounts can also
+          make the frontier. For identical results we show one of the cheapest
+          combinations. Clear the budget to return to individual setups.
         </p>
         <h3>What each task costs</h3>
         <p>
