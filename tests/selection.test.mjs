@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  catalog,
+  preset,
+  filterChart,
+  filterList,
+  blankList,
+  blankChart,
+  encodeSelection,
+  decodeSelection,
+  setupKey,
+} from "../site/selection.mjs";
+
+const points = [
+  {
+    slug: "claude-pro",
+    plan: "Claude Pro",
+    fee: 20,
+    model: "Opus",
+    score: 59,
+    cost: 0.1,
+    effort: "max",
+    benchmark: "measured",
+    quota: "derived",
+  },
+  {
+    slug: "claude-pro",
+    plan: "Claude Pro",
+    fee: 20,
+    model: "Sonnet",
+    score: 52,
+    cost: 0.02,
+    effort: "low",
+    benchmark: "measured",
+    quota: "measured",
+  },
+  {
+    slug: "claude-ultra",
+    plan: "Claude Ultra",
+    fee: 200,
+    model: "Opus",
+    score: 59,
+    cost: 0.1,
+    effort: "max",
+    benchmark: "estimated",
+    quota: "measured",
+  },
+  {
+    slug: "google-ai-pro",
+    plan: "Google AI Pro",
+    fee: 19.99,
+    model: "Neon",
+    score: 58,
+    cost: 0.01,
+    effort: "high",
+    benchmark: "measured",
+    quota: "assumed",
+  },
+  {
+    slug: "mistral-student",
+    plan: "Student",
+    fee: 5,
+    model: "Opus",
+    special: true,
+    score: 57,
+    cost: 1,
+    effort: "low",
+    benchmark: "measured",
+    quota: "published",
+  },
+];
+const plans = catalog(points);
+test("presets keep distinct tiers and exclude special plans from individual budgets", () => {
+  assert.equal(plans.length, 4);
+  assert.deepEqual(preset(plans, "budget"), ["claude-pro", "google-ai-pro"]);
+  assert.deepEqual(preset(plans, "solo"), [
+    "claude-pro",
+    "google-ai-pro",
+    "claude-ultra",
+  ]);
+  assert.equal(preset(plans, "all").length, 4);
+});
+test("list search combines model, provider alias, fee and billing independently of chart filters", () => {
+  const filtered = filterList(plans, "anthropic opus", {
+    ...blankList(),
+    max: "20",
+    groups: ["claude"],
+    billing: "individual",
+  });
+  assert.deepEqual(
+    filtered.map((p) => p.slug),
+    ["claude-pro"],
+  );
+  assert.equal(
+    filterList(plans, "", { ...blankList(), billing: "special" }).length,
+    1,
+  );
+  assert.equal(
+    filterList(plans, "neon", { ...blankList(), min: "20" }).length,
+    0,
+  );
+});
+test("chart filters handle multiple efforts, model alternatives and both kinds of evidence", () => {
+  const selection = new Set(preset(plans, "all"));
+  const filters = {
+    ...blankChart(),
+    model: "OPUS, neon",
+    floor: "58",
+    ceiling: "0.1",
+    efforts: ["max", "high"],
+  };
+  assert.deepEqual(filterChart(points, selection, filters), [
+    points[0],
+    points[2],
+    points[3],
+  ]);
+  assert.deepEqual(
+    filterChart(points, selection, {
+      ...filters,
+      strict: true,
+      reliable: true,
+    }),
+    [points[0]],
+  );
+  assert.equal(filterChart(points, new Set(), filters).length, 0);
+});
+test("links preserve comparison, filters and stable selected point, ignoring unavailable tiers", () => {
+  const selection = new Set(["claude-pro", "stale"]);
+  const filters = {
+    ...blankChart(),
+    model: "Opus, GPT+",
+    floor: "45",
+    ceiling: "0.2",
+    efforts: ["max"],
+    strict: true,
+  };
+  const hash = encodeSelection(selection, filters, points[0]);
+  assert.deepEqual(decodeSelection(hash, plans, ["max"]), {
+    selection: new Set(["claude-pro"]),
+    filters,
+    point: setupKey(points[0]),
+  });
+  assert.equal(decodeSelection("#plans=", plans, []).selection.size, 0);
+  assert.equal(decodeSelection("#plans=retired", plans, []).selection.size, 2);
+});

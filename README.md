@@ -5,6 +5,22 @@ and the [Artificial Analysis Coding Agent Index](https://artificialanalysis.ai/a
 The website is the `site/` directory. Serve it as static files over HTTP, with `.mjs`
 served as JavaScript. No build, database, external scripts, or API key is needed.
 
+## Comparing plans
+
+Search by plan, provider or included model. Filter the list by price, billing
+and provider, then use **Compare matches** to replace the selection, **Select
+all** to add matches, or **Only** to isolate one tier. Click the selected count
+to see just those plans. Chart filters separately limit models, reasoning
+efforts, scores, costs and evidence. The frontier is recalculated on those
+points. Select the model in the detail panel to search all visible setups.
+
+**Share** copies a URL with the plan IDs, chart filters and selected setup in
+its fragment. It reopens against the current snapshot at the same host. A local
+preview link only works for someone with access to that preview.
+
+Inter, Lucide UI icons and LobeHub provider marks are served locally. Their
+license notices are under `site/assets/`.
+
 ## Data and interpretation
 
 `site/plans.json` holds the source date and normalized inputs, one configuration per

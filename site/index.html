@@ -5,137 +5,378 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Compare the estimated cost per coding attempt and Coding Agent Index scores of AI subscriptions on an interactive Pareto frontier."
+      content="Build your own comparison of AI coding subscriptions by benchmark score and cost per attempt."
     />
-    <title>Coding Plan Frontier · Score vs. cost per attempt</title>
+    <title>Coding Plan Frontier</title>
+    <link rel="icon" href="./assets/frontier.svg" />
+    <link
+      rel="preload"
+      href="./assets/inter.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./chart.css" />
     <script type="module" src="./chart.mjs"></script>
   </head>
   <body>
-    <main>
-      <header>
+    <header>
+      <div class="wrap topbar">
         <div class="brand">
-          <svg
-            width="26"
-            height="24"
-            viewBox="0 0 26 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M1 21h7V12h8V4h9"
-              stroke="currentColor"
-              stroke-width="2.5"
-            />
-            <circle cx="16" cy="4" r="3" fill="currentColor" /></svg
-          >Coding Plan Frontier
+          <img
+            src="./assets/frontier.svg"
+            alt=""
+            width="34"
+            height="34"
+          />Coding Plan Frontier
         </div>
-        <div>
-          Data by <a href="https://subvalue.app/">Subvalue</a>
-          <span id="date"></span>
-        </div>
-      </header>
-      <h1>Coding score vs. cost per attempt</h1>
-      <p>
-        Each dot represents a subscription, model and reasoning setting. The
-        best trade-offs are toward the upper left.
-      </p>
-      <p id="status" role="status">Loading the saved data…</p>
-      <noscript
-        >Enable JavaScript to explore the chart or
-        <a href="./plans.json">download the data</a>.</noscript
-      >
-      <section id="app" hidden>
-        <div class="controls">
-          <select id="scope" aria-label="Subscription group">
-            <option value="five">Five popular plans</option>
-            <option value="budget">Individual monthly · up to $20</option>
-            <option value="solo">All individual monthly plans</option>
-            <option value="all">All plans, including teams</option>
-          </select>
-          <select id="range" aria-label="Chart range">
-            <option value="full">Full range</option>
-            <option value="top">Zoom · scores ≥ 45</option>
-          </select>
-          <label
-            ><input id="strict" type="checkbox" /> Measured benchmarks
-            only</label
-          >
-        </div>
-        <div id="legend" aria-label="Toggle subscriptions"></div>
-        <div class="key">
-          <span
-            ><svg width="22" height="12" aria-hidden="true">
-              <path
-                d="M1 10H11V3H22"
-                stroke="currentColor"
-                stroke-width="1.7"
-                fill="none"
-              />
-              <circle cx="11" cy="3" r="3" fill="currentColor" />
-            </svg>
-            Pareto frontier</span
-          ><span>○ Estimated input</span><span id="count"></span>
-        </div>
-        <svg
-          id="plot"
-          role="img"
-          aria-label="Pareto frontier of coding score versus effective cost per attempt. Use the configuration selector below to inspect points."
-        ></svg>
-        <section class="details" aria-label="Selected configuration">
-          <div class="nav">
-            <button id="prev" aria-label="Previous frontier point">←</button>
-            <select id="picker" aria-label="Inspect a configuration"></select>
-            <button id="next" aria-label="Next frontier point">→</button>
+        <a
+          class="credit"
+          href="https://subvalue.app/"
+          target="_blank"
+          rel="noopener"
+          >Data by <strong>Subvalue</strong><i data-icon="arrow-up-right"></i
+        ></a>
+        <button id="guide" class="plain" aria-label="Methodology">
+          <i data-icon="book-open"></i><span>Methodology</span>
+        </button>
+        <button id="theme" class="plain square" aria-label="Switch theme">
+          <i data-icon="sun"></i>
+        </button>
+        <button id="share" class="primary" aria-label="Share comparison">
+          <i data-icon="share-2"></i><span>Share</span>
+        </button>
+      </div>
+    </header>
+    <p id="status" role="status">Loading saved plans…</p>
+    <noscript
+      >Enable JavaScript to compare plans or
+      <a href="./plans.json">download the snapshot</a>.</noscript
+    >
+    <main class="wrap" id="app" hidden>
+      <button id="mobilePlans">
+        <i data-icon="layers-3"></i><span id="mobileCount"></span
+        ><i data-icon="chevron-down"></i>
+      </button>
+      <aside id="sidebar" class="panel" aria-label="Plan picker">
+        <div class="sideHead">
+          <div class="row">
+            <h2>Plans</h2>
+            <button
+              class="badge"
+              id="chosen"
+              aria-pressed="false"
+              title="Show selected plans only"
+            ></button
+            ><span class="space"></span
+            ><button id="reset" class="link" title="Reset comparison">
+              <i data-icon="rotate-ccw"></i> Reset
+            </button>
           </div>
-          <div class="stats">
-            <div><span>Cost / attempt</span><b id="cost"></b></div>
-            <div><span>Coding score</span><b id="score"></b></div>
-            <div><span>Attempts / mo</span><b id="attempts"></b></div>
-            <div><span>Monthly fee</span><b id="fee"></b></div>
-          </div>
-          <p id="fact"></p>
-        </section>
-      </section>
-      <footer>
-        <details>
-          <summary>How to read this chart</summary>
-          <p>
-            Click a plan name to hide or restore it. Select a dot to inspect it,
-            or use the arrows to move along the frontier. The staircase shows
-            the highest available score at each cost limit. Only the dots
-            represent actual configurations.
-          </p>
-          <p>
-            Monthly attempts = estimated allowance at API prices ÷ average API
-            cost per coding task. Divide the subscription price by those
-            attempts for the horizontal axis. The logarithmic scale shows
-            ratios. The score is a separate benchmark result, with no quality
-            multiplier in the price. This estimates attempts, including
-            unsuccessful runs.
-          </p>
-          <p>
-            Each point spends the entire eligible allowance on one setup. Annual
-            and team prices are monthly equivalents per seat. Estimates ignore
-            promotions, unused quota and short-term rate limits. Hollow dots
-            flag estimated benchmark results or assumed or anecdotal allowances.
-            Measured benchmarks can still use estimated subscription quotas or
-            results from a different agent.
-          </p>
-          <p>
-            We use
-            <a href="https://subvalue.app/method/#cpi"
-              >Subvalue’s data and eligibility rules</a
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input
+              id="search"
+              type="search"
+              placeholder="Search plans or models"
+              aria-label="Search plans, providers or models"
+          /></label>
+          <div class="row">
+            <label class="selectBox grow"
+              ><i data-icon="layers-3"></i
+              ><select
+                id="scope"
+                aria-label="Replace plan selection with a preset"
+              >
+                <option value="five">Popular plans</option>
+                <option value="budget">Individual ≤ $20</option>
+                <option value="solo">Individual monthly</option>
+                <option value="all">All plans</option>
+                <option value="custom" disabled>
+                  Custom selection
+                </option></select
+              ><i data-icon="chevron-down"></i
+            ></label>
+            <button
+              id="filterPlans"
+              aria-label="Filter plan list"
+              title="Filter by price, billing or provider"
             >
-            and the
-            <a href="https://artificialanalysis.ai/agents/coding-agents"
-              >Artificial Analysis Coding Agent Index</a
-            >. Plans without comparable inputs are excluded. This independent
-            visualization is not affiliated with either source.
-          </p>
-        </details>
-        <a href="./plans.json" download>Download data ↓</a>
+              <i data-icon="list-filter"></i> Filter
+            </button>
+          </div>
+        </div>
+        <div class="row listActions">
+          <span id="matches"></span><span class="space"></span
+          ><button class="link" id="selectAll">Select all</button
+          ><button class="link" id="clear">Clear</button>
+        </div>
+        <div class="row matching" id="matching" hidden>
+          <button class="link" id="replace">Compare matches</button
+          ><button class="link" id="allPlans">Show all plans</button>
+        </div>
+        <div id="plans"></div>
+        <button id="done" class="primary">View chart</button>
+      </aside>
+      <div id="workspace">
+        <section id="chart" class="panel">
+          <div class="heading row">
+            <div class="grow">
+              <h1>Cost vs. coding score</h1>
+              <p id="count" aria-live="polite"></p>
+            </div>
+            <button id="filters" aria-label="Chart filters">
+              <i data-icon="sliders-horizontal"></i><span>Filters</span
+              ><b id="filterCount" hidden></b>
+            </button>
+            <button
+              id="expand"
+              class="square"
+              aria-label="Expand chart"
+              title="Expand chart"
+            >
+              <i data-icon="maximize-2"></i>
+            </button>
+          </div>
+          <div id="legend" aria-label="Highlight a provider"></div>
+          <div id="canvas">
+            <svg
+              id="plot"
+              role="img"
+              aria-label="Pareto frontier of coding score versus cost per attempt. Browse configurations below to inspect points."
+            ></svg>
+            <div id="tip" hidden></div>
+            <div id="empty" hidden>
+              <i data-icon="chart-scatter"></i><strong id="emptyText"></strong
+              ><button id="recover"></button>
+            </div>
+          </div>
+          <div class="key row">
+            <span
+              ><svg width="24" height="14" aria-hidden="true">
+                <path
+                  d="M1 11h10V4h12"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <circle cx="11" cy="4" r="3" fill="currentColor" /></svg
+              >Pareto frontier</span
+            ><span><em></em>Estimated input</span
+            ><span class="direction"
+              ><i data-icon="arrow-up-left"></i>Better value</span
+            >
+          </div>
+        </section>
+        <section class="panel" id="details" aria-label="Selected configuration">
+          <div class="row inspectHead">
+            <button id="pick" class="plain" aria-label="Browse configurations">
+              <span id="selectedLogo"></span
+              ><span id="selectedText"
+                ><strong id="name"></strong><span id="subtitle"></span></span
+              ><i data-icon="chevrons-up-down"></i>
+            </button>
+            <span id="frontBadge" class="badge">On frontier</span
+            ><span class="space"></span>
+            <button
+              id="prev"
+              class="square"
+              aria-label="Previous frontier point"
+              title="Previous frontier point"
+            >
+              <i data-icon="chevron-left"></i></button
+            ><button
+              id="next"
+              class="square"
+              aria-label="Next frontier point"
+              title="Next frontier point"
+            >
+              <i data-icon="chevron-right"></i>
+            </button>
+          </div>
+          <div id="stats">
+            <div>Cost / attempt<b id="cost"></b></div>
+            <div>Coding score<b id="score"></b></div>
+            <div>Attempts / mo<b id="attempts"></b></div>
+            <div>Monthly fee<b id="fee"></b></div>
+          </div>
+          <div class="row evidence">
+            <span id="fact"></span
+            ><a id="source" target="_blank" rel="noopener"
+              >Plan data <i data-icon="arrow-up-right"></i
+            ></a>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <span
+          >Data by <a href="https://subvalue.app/">Subvalue</a> ·
+          <span id="date"></span></span
+        ><a href="./plans.json" download
+          ><i data-icon="download"></i> Download data</a
+        >
       </footer>
     </main>
+    <dialog id="modal" aria-labelledby="dialogTitle">
+      <div class="row modalHead">
+        <h2 id="dialogTitle" class="grow"></h2>
+        <button id="close" aria-label="Close" class="square plain">
+          <i data-icon="x"></i>
+        </button>
+      </div>
+      <form id="planFilters" hidden>
+        <p>
+          Use Select all to add matching plans, or Compare matches to replace
+          your selection.
+        </p>
+        <div class="pair">
+          <label
+            >Minimum $ / mo<input
+              type="number"
+              id="priceLow"
+              min="0"
+              step="any"
+              placeholder="0" /></label
+          ><label
+            >Maximum $ / mo<input
+              type="number"
+              id="priceHigh"
+              min="0"
+              step="any"
+              placeholder="Any"
+          /></label>
+        </div>
+        <label
+          >Billing<select id="billing">
+            <option value="any">All billing options</option>
+            <option value="individual">Individual monthly</option>
+            <option value="special">Annual, team or student</option>
+          </select></label
+        >
+        <fieldset>
+          <legend>Providers · leave blank for all</legend>
+          <div class="checks" id="providers"></div>
+        </fieldset>
+        <div class="row actions">
+          <button type="reset" class="plain">Reset filters</button
+          ><button class="primary">Show plans</button>
+        </div>
+      </form>
+      <form id="chartFilters" hidden>
+        <label
+          >Model contains<input
+            id="model"
+            type="search"
+            placeholder="e.g. Opus, Astra"
+            maxlength="120"
+        /></label>
+        <div class="pair">
+          <label
+            >Minimum score<input
+              id="floor"
+              type="number"
+              min="0"
+              max="100"
+              step="any"
+              placeholder="0" /></label
+          ><label
+            >Max cost / attempt ($)<input
+              id="ceiling"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="Any"
+          /></label>
+        </div>
+        <fieldset>
+          <legend>Reasoning effort · leave blank for all</legend>
+          <div class="checks" id="efforts"></div>
+        </fieldset>
+        <label class="inline"
+          ><input type="checkbox" id="strict" /> Measured benchmarks only</label
+        >
+        <label class="inline"
+          ><input type="checkbox" id="reliable" /> Exclude assumed and anecdotal
+          quotas</label
+        >
+        <div class="row actions">
+          <button type="reset" class="plain">Reset filters</button
+          ><button class="primary">Apply filters</button>
+        </div>
+      </form>
+      <div id="browse" hidden>
+        <label class="search"
+          ><i data-icon="search"></i
+          ><input
+            type="search"
+            id="find"
+            aria-label="Search configurations"
+            placeholder="Plan, model or effort"
+        /></label>
+        <div class="row browseTools">
+          <label class="inline"
+            ><input id="efficient" type="checkbox" /> Frontier only</label
+          ><select aria-label="Sort configurations" id="sort">
+            <option value="cost">Lowest cost</option>
+            <option value="score">Highest score</option>
+            <option value="attempts">Most attempts</option>
+          </select>
+        </div>
+        <div id="configs"></div>
+      </div>
+      <div id="sharing" hidden>
+        <p>Share the selected plans, chart filters and highlighted setup.</p>
+        <div class="row">
+          <input id="url" readonly aria-label="Comparison link" /><button
+            class="primary"
+            id="copy"
+          >
+            <i data-icon="copy"></i>Copy
+          </button>
+        </div>
+      </div>
+      <div id="method" hidden>
+        <p>
+          Pick any mix of plans. Hover over a dot for details or select it to
+          keep it in view. Click a provider in the chart legend to highlight its
+          dots. The arrows step through the frontier.
+        </p>
+        <h3>Reading the frontier</h3>
+        <p>
+          Higher scores and lower costs are better. The staircase shows the best
+          score available at each cost limit. Only dots represent real
+          configurations. Several setups may share one point.
+        </p>
+        <h3>What each attempt costs</h3>
+        <p>
+          We divide the full eligible allowance at API prices by the average API
+          cost per coding attempt. Then we divide the monthly fee by that
+          attempt count. The logarithmic cost axis shows ratios. Scores are
+          separate, with no quality multiplier.
+        </p>
+        <p>
+          Each setup spends the whole available quota. Attempts include
+          failures. Annual and team prices are monthly equivalents per seat.
+          Estimates ignore promotions, unused quota and short-term rate limits.
+        </p>
+        <h3>Sources and uncertainty</h3>
+        <p>
+          We use
+          <a href="https://subvalue.app/method/#cpi"
+            >Subvalue’s data and eligibility rules</a
+          >
+          and the
+          <a href="https://artificialanalysis.ai/agents/coding-agents"
+            >Artificial Analysis Coding Agent Index</a
+          >. Hollow dots flag inferred benchmarks or assumed, estimated or
+          anecdotal quotas. Even measured results may come from a different
+          agent. Plans missing comparable data are excluded.
+        </p>
+        <p>
+          This independent chart is unaffiliated with either source. Logos from
+          <a href="https://github.com/lobehub/lobe-icons">LobeHub</a>.
+        </p>
+      </div>
+    </dialog>
   </body>
 </html>
