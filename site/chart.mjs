@@ -1,5 +1,11 @@
 import { compare, samePoint, withCost } from "./frontier.mjs";
-import { createPlot, display, costLabel, color } from "./plot.mjs";
+import {
+  createPlot,
+  display,
+  costLabel,
+  color,
+  comparisonText,
+} from "./plot.mjs";
 import {
   providers,
   groupFor,
@@ -426,15 +432,12 @@ function inspect() {
       ? p.attempts.toFixed(1)
       : Math.round(p.attempts).toLocaleString("en-US");
   const ties = results.filter((q) => q.id !== p.id && samePoint(q, p));
-  const why = p.better
-    ? `Dominated by ${display(p.better)} (${costLabel(p.better.cost)}, ${p.better.score.toFixed(2)}). `
-    : "";
+  $("comparison").hidden = !p.better;
+  $("comparison").textContent = comparisonText(p);
   $("fact").textContent =
-    why +
     (ties.length
       ? `Tied with ${ties.length} other setup${ties.length > 1 ? "s" : ""}. `
-      : "") +
-    `Benchmark: ${p.benchmark} · Quota: ${p.quota}`;
+      : "") + `Benchmark: ${p.benchmark} · Quota: ${p.quota}`;
   $("source").href =
     `https://subvalue.app/plans/${encodeURIComponent(p.slug)}/`;
   $("prev").disabled = $("next").disabled = !p.better && frontier.length < 2;
@@ -472,7 +475,7 @@ function browse() {
         el(
           "small",
           "",
-          `${p.plan} · ${Math.round(p.attempts).toLocaleString("en-US")} attempts/mo`,
+          `${p.plan} · ${Math.round(p.attempts).toLocaleString("en-US")} tasks/mo`,
         ),
       );
       const value = el("span", "", costLabel(p.cost));

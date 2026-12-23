@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Build your own comparison of AI coding subscriptions by benchmark score and cost per attempt."
+      content="Build your own comparison of AI coding subscriptions by benchmark score and cost per task."
     />
     <title>Coding Plan Frontier</title>
     <link rel="icon" href="./assets/frontier.svg" />
@@ -141,7 +141,7 @@
             <svg
               id="plot"
               role="img"
-              aria-label="Pareto frontier of coding score versus cost per attempt. Browse configurations below to inspect points."
+              aria-label="Pareto frontier of coding score versus cost per task. Browse configurations below to inspect points."
             ></svg>
             <div id="tip" hidden></div>
             <div id="empty" hidden>
@@ -193,11 +193,12 @@
             </button>
           </div>
           <div id="stats">
-            <div>Cost per attempt<b id="cost"></b></div>
+            <div>Cost per task<b id="cost"></b></div>
             <div>Coding score<b id="score"></b></div>
-            <div>Monthly attempts<b id="attempts"></b></div>
+            <div>Monthly tasks<b id="attempts"></b></div>
             <div>Monthly fee<b id="fee"></b></div>
           </div>
+          <p id="comparison" hidden></p>
           <div class="row evidence">
             <span id="fact"></span
             ><a id="source" target="_blank" rel="noopener"
@@ -276,7 +277,7 @@
               step="any"
               placeholder="0" /></label
           ><label
-            >Max cost / attempt ($)<input
+            >Max cost per task ($)<input
               id="ceiling"
               type="number"
               min="0"
@@ -315,7 +316,7 @@
           ><select aria-label="Sort configurations" id="sort">
             <option value="cost">Lowest cost</option>
             <option value="score">Highest score</option>
-            <option value="attempts">Most attempts</option>
+            <option value="attempts">Most tasks</option>
           </select>
         </div>
         <div id="configs"></div>
@@ -343,16 +344,17 @@
           score available at each cost limit. Only dots represent real
           configurations. Several setups may share one point.
         </p>
-        <h3>What each attempt costs</h3>
+        <h3>What each task costs</h3>
         <p>
-          We divide the full eligible allowance at API prices by the average API
-          cost per coding attempt. Then we divide the monthly fee by that
-          attempt count. The logarithmic cost axis shows ratios. Scores are
-          separate, with no quality multiplier.
+          A task is one run of a coding benchmark problem, whether or not the
+          agent solves it. We estimate monthly tasks by dividing the available
+          allowance at API prices by the average API cost per task. We then
+          divide the monthly fee by that task count. The coding score is shown
+          separately and does not change the cost.
         </p>
         <p>
-          Each setup spends the whole available quota. Attempts include
-          failures. Annual and team prices are monthly equivalents per seat.
+          The cost axis uses a logarithmic scale. Each setup spends the whole
+          available quota. Annual and team prices are monthly equivalents per seat.
           Estimates ignore promotions, unused quota and short-term rate limits.
         </p>
         <h3>Sources and uncertainty</h3>

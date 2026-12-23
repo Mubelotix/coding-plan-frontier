@@ -2,6 +2,19 @@ export const color = (group) => `var(--${group})`;
 export const costLabel = (n) =>
   n < 1 ? `${Number((n * 100).toPrecision(3))}¢` : `$${n.toFixed(2)}`;
 export const display = (p) => `${p.plan} · ${p.model} · ${p.effort}`;
+export function comparisonText({ better, score, cost }) {
+  if (!better) return "";
+  const setup = `${better.plan} (${better.model}, ${better.effort} effort)`;
+  const price = `${costLabel(better.cost)} per task`;
+  if (better.score === score && costLabel(better.cost) === costLabel(cost))
+    return `${setup} gets the same score. The cost difference is too small to show at this precision.`;
+  if (better.score === score)
+    return `${setup} gets the same score for less: ${price}.`;
+  const higher = `${setup} scores higher (${better.score.toFixed(2)})`;
+  return costLabel(better.cost) !== costLabel(cost)
+    ? `${higher} and costs less: ${price}.`
+    : `${higher} at the same displayed cost per task.`;
+}
 
 function svg(parent, tag, attributes, text) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -61,7 +74,7 @@ export function createPlot(plot, tip, select) {
     const name = document.createElement("b"),
       info = document.createElement("span");
     name.textContent = `${p.plan} · ${p.model}`;
-    info.textContent = `${p.effort} · ${costLabel(p.cost)} per attempt · ${p.score.toFixed(2)} score`;
+    info.textContent = `${p.effort} · ${costLabel(p.cost)} per task · ${p.score.toFixed(2)} score`;
     tip.replaceChildren(name, info);
     tip.hidden = false;
     tip.style.left = `${Math.max(0, Math.min(x - tip.offsetWidth / 2, plot.clientWidth - tip.offsetWidth))}px`;
@@ -189,7 +202,7 @@ export function createPlot(plot, tip, select) {
         "text-anchor": "middle",
         class: "axis",
       },
-      "Cost per attempt (log scale)",
+      "Cost per task (log scale)",
     );
     add("path", {
       d: steps,

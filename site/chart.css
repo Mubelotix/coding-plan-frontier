@@ -709,6 +709,10 @@ input::placeholder {
 #stats #cost {
   color: var(--accent);
 }
+#comparison {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
 .evidence,
 footer {
   font-size: 12px;

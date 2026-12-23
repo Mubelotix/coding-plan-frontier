@@ -36,11 +36,11 @@ Following [Subvalue's methodology](https://subvalue.app/method/#cpi), the effect
 allowance is the geometric midpoint of the model's API-equivalent range, or the
 lower estimate for assumed rates and anecdotal claims. For each configuration:
 
-    attempts per month = allowance / API cost per coding attempt
-    effective cost per attempt = subscription fee / attempts per month
+    tasks per month = allowance / API cost per coding task
+    effective cost per task = subscription fee / tasks per month
 
 Each setting uses its available quota for a normal month. Settings on one plan
-are alternatives. Scores are benchmark results, not success probabilities. Each
+are alternatives. Task counts include unsuccessful runs. Each
 efficient point has no option offering an equal or higher score at an equal or
 lower cost with at least one strict improvement. Identical coordinates share a step.
 

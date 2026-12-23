@@ -162,7 +162,10 @@ test("the default comparison includes every plan and configuration", () => {
   const { selection, filters } = decodeSelection("", plans, []);
   assert.deepEqual(selection, new Set(plans.map((p) => p.slug)));
   assert.deepEqual(filterChart(points, selection, filters), points);
-  assert.deepEqual(decodeSelection("#plans=retired", plans, []).selection, selection);
+  assert.deepEqual(
+    decodeSelection("#plans=retired", plans, []).selection,
+    selection,
+  );
 });
 test("links preserve comparison, filters and stable selected point, ignoring unavailable tiers", () => {
   const selection = new Set(["claude-pro", "stale"]);

@@ -2,6 +2,34 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { compare, withCost } from "../site/frontier.mjs";
+import { comparisonText } from "../site/plot.mjs";
+
+test("point comparisons explain which measure improves", () => {
+  const better = {
+    plan: "Pro",
+    model: "Opus",
+    effort: "low",
+    cost: 0.02,
+    score: 55,
+  };
+  assert.equal(comparisonText(better), "");
+  assert.match(
+    comparisonText({ better, score: 55, cost: 0.03 }),
+    /same score for less: 2¢ per task/,
+  );
+  assert.match(
+    comparisonText({ better, score: 50, cost: 0.02 }),
+    /scores higher \(55.00\) at the same displayed cost per task/,
+  );
+  assert.match(
+    comparisonText({ better, score: 50, cost: 0.03 }),
+    /scores higher \(55.00\) and costs less: 2¢ per task/,
+  );
+  assert.match(
+    comparisonText({ better, score: 55, cost: 0.0200001 }),
+    /too small to show/,
+  );
+});
 
 test("frontier retains tied plans and discards more costly or lower-scoring options", () => {
   const points = [
