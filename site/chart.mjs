@@ -57,25 +57,6 @@ function logo(p) {
   img.src = `./assets/${file}.svg`;
   return img;
 }
-function theme(light) {
-  document.documentElement.dataset.theme = light ? "light" : "dark";
-  $("theme").replaceChildren(icon(light ? "moon" : "sun"));
-  $("theme").title = `Switch to ${light ? "dark" : "light"} mode`;
-}
-try {
-  theme(localStorage.getItem("frontier-theme") === "light");
-} catch {
-  theme(false);
-}
-$("theme").onclick = () => {
-  theme(document.documentElement.dataset.theme !== "light");
-  try {
-    localStorage.setItem(
-      "frontier-theme",
-      document.documentElement.dataset.theme,
-    );
-  } catch {}
-};
 const fee = (n) => `$${Number(n.toFixed(2))}`;
 const modal = $("modal");
 const chart = createPlot($("plot"), $("tip"), choose);
