@@ -1,0 +1,44 @@
+name: Deploy Subscription Pareto
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**']
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      AUTODEPLOY_API_KEY:
+        required: true
+
+permissions: {}
+
+jobs:
+  deploy:
+    if: github.repository == 'Mubelotix/coding-plan-frontier' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: subscription-pareto-deploy
+    steps:
+      - name: Deploy Subscription Pareto
+        env:
+          AUTODEPLOY_API_KEY: ${{ secrets.AUTODEPLOY_API_KEY }}
+        run: |
+          : "${AUTODEPLOY_API_KEY:?AUTODEPLOY_API_KEY is not configured}"
+          api=https://autodeploy.simon1.dera.page
+          request() {
+            curl --fail --silent --show-error --max-time 10 \
+              --header "Authorization: Bearer $AUTODEPLOY_API_KEY" "$@"
+          }
+          id="$(request --request POST "$api/start/subscription_pareto")"
+          case "$id" in
+            ''|*[!0-9]*) echo 'Invalid deployment ID' >&2; exit 1 ;;
+          esac
+          while true; do
+            status="$(request "$api/status/$id")"
+            case "$status" in
+              queued|running) sleep 5 ;;
+              success) exit 0 ;;
+              failure) echo 'Subscription Pareto deployment failed' >&2; exit 1 ;;
+              *) echo 'Invalid deployment status' >&2; exit 1 ;;
+            esac
+          done

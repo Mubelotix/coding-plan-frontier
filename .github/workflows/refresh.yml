@@ -5,14 +5,15 @@ on:
     - cron: "37 */6 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency: refresh-subvalue
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +35,11 @@ jobs:
           git commit -m 'Refresh the Subvalue coding plan snapshot' \
             -m 'Keep the static chart current without fetching third-party data in visitors’ browsers. Use the source date and preserve earlier estimates in Git history. The importer checks, coverage guards and frontier tests passed.'
           git push
+
+  # Pushes made with GITHUB_TOKEN do not trigger the push workflow.
+  # Sync even on unchanged snapshots to recover from failed deployments.
+  deploy:
+    needs: refresh
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      AUTODEPLOY_API_KEY: ${{ secrets.AUTODEPLOY_API_KEY }}
