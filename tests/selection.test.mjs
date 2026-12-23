@@ -158,6 +158,12 @@ test("chart filters handle multiple efforts, model alternatives and both kinds o
   );
   assert.equal(filterChart(points, new Set(), filters).length, 0);
 });
+test("the default comparison includes every plan and configuration", () => {
+  const { selection, filters } = decodeSelection("", plans, []);
+  assert.deepEqual(selection, new Set(plans.map((p) => p.slug)));
+  assert.deepEqual(filterChart(points, selection, filters), points);
+  assert.deepEqual(decodeSelection("#plans=retired", plans, []).selection, selection);
+});
 test("links preserve comparison, filters and stable selected point, ignoring unavailable tiers", () => {
   const selection = new Set(["claude-pro", "stale"]);
   const filters = {
@@ -175,5 +181,4 @@ test("links preserve comparison, filters and stable selected point, ignoring una
     point: setupKey(points[0]),
   });
   assert.equal(decodeSelection("#plans=", plans, []).selection.size, 0);
-  assert.equal(decodeSelection("#plans=retired", plans, []).selection.size, 2);
 });

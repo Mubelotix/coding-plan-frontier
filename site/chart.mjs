@@ -227,7 +227,7 @@ function renderList() {
   $("clear").title = "Deselect listed plans";
   $("selectAll").title = "Select listed plans";
   $("scope").value =
-    ["five", "budget", "solo", "all"].find((key) => {
+    ["all", "five", "budget", "solo"].find((key) => {
       const slugs = preset(plans, key);
       return (
         slugs.length === selection.size && slugs.every((s) => selection.has(s))
@@ -278,7 +278,7 @@ $("reset").onclick = () => {
   openFolders.clear();
   resetList();
   filters = blankChart();
-  selection = new Set(preset(plans, "five"));
+  selection = new Set(preset(plans, "all"));
   highlight = null;
   selected = null;
   update();
@@ -534,7 +534,7 @@ function update(pointKey) {
     : "Select plans to compare";
   $("recover").textContent = selection.size
     ? "Clear chart filters"
-    : "Restore popular plans";
+    : "Restore all plans";
   selected =
     results.find((p) =>
       pointKey ? setupKey(p) === pointKey : p.id === selected?.id,

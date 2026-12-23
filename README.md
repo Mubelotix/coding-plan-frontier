@@ -7,6 +7,7 @@ served as JavaScript. No build, database, external scripts, or API key is needed
 
 ## Comparing plans
 
+All plans are selected by default. **Reset** restores all plans and clears filters.
 Open a provider to select individual tiers, ordered by monthly cost. Closing a
 folder keeps those tiers selected. Search by plan, provider or included model,
 or filter by price, billing and provider. Matching folders open automatically.

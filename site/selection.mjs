@@ -138,7 +138,7 @@ export function decodeSelection(hash, plans, efforts) {
     .split(",")
     .filter((slug) => plans.some((p) => p.slug === slug));
   const selection = new Set(
-    slugs.length || query.get("plans") === "" ? slugs : preset(plans, "five"),
+    slugs.length || query.get("plans") === "" ? slugs : preset(plans, "all"),
   );
   const filters = blankChart();
   for (const key of ["floor", "ceiling"]) {
