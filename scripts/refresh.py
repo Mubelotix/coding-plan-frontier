@@ -97,9 +97,22 @@ def normalize(catalog):
                 if rows.setdefault(key, row) != row:
                     raise ValueError(f'Conflicting rows for {key}')
 
-    # Keep Pro's quota basis so both prices use identical monthly task counts.
+    # Prefer a native yearly plan if Subvalue starts publishing one. Round the
+    # discounted annual bill to cents before computing its monthly equivalent.
+    # https://help.mistral.ai/en/articles/455205-how-can-i-upgrade-or-cancel-my-subscription
+    # https://one.google.com/intl/en_us/about/google-ai-plans/
+    yearly = {
+        'mistral-vibe-pro': lambda fee: round(fee * 12 * .8, 2),
+        'google-ai-pro': lambda fee: 199.99,
+    }
+    supplied = {key[0] for key in rows}
+    # Keep Pro's quota basis so all prices use identical monthly task counts.
     # https://one.google.com/intl/en_us/about/articles/google-ai-for-students
     for (slug, model, effort), row in list(rows.items()):
+        annual = slug + '-yearly'
+        if slug in yearly and annual not in supplied:
+            rows[annual, model, effort] = dict(row, slug=annual,
+                plan=row['plan'] + ' yearly', fee=yearly[slug](row['fee']) / 12, special=True)
         if slug == 'google-ai-pro':
             student = dict(row, slug='google-ai-pro-student',
                            plan='Google AI Pro Student', fee=4.99, special=True)

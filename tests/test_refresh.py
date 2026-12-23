@@ -21,8 +21,10 @@ class RefreshTests(unittest.TestCase):
         pro.update(slug='google-ai-pro', name='Google AI Pro', price=19.99)
         pro['models'].append(dict(pro['models'][0], short='N', usd=[3, 5]))
         rows = normalize(catalog)['rows']
-        self.assertEqual(len(rows), 4)
-        for regular, student in zip(rows[:2], rows[2:]):
+        self.assertEqual(len(rows), 6)
+        for regular, student, yearly in zip(rows[:2], rows[2:4], rows[4:]):
+            self.assertEqual(yearly, dict(regular, slug='google-ai-pro-yearly',
+                plan='Google AI Pro yearly', fee=199.99 / 12, special=True))
             self.assertEqual(regular['fee'], 19.99)
             self.assertEqual(regular['quota'], 'published')
             self.assertEqual(student, dict(regular, slug='google-ai-pro-student',
@@ -33,7 +35,7 @@ class RefreshTests(unittest.TestCase):
         pro['models'] = [dict(pro['models'][1], usd=[10, 30])]
         pro['evidence'] = 'measured'
         rows = normalize(catalog)['rows']
-        self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows), 3)
         self.assertEqual(rows[1], dict(rows[0], slug='google-ai-pro-student',
             plan='Google AI Pro Student', fee=4.99, special=True))
         self.assertEqual(rows[1]['usd'], [10, 30])
@@ -45,7 +47,21 @@ class RefreshTests(unittest.TestCase):
         catalog['plans'] = [dict(plan, slug=slug) for slug in (
             'mistral-vibe-student', 'mistral-vibe-pro', 'other-student')]
         self.assertEqual([row['slug'] for row in normalize(catalog)['rows']],
-                         ['mistral-vibe-pro', 'other-student'])
+                         ['mistral-vibe-pro', 'mistral-vibe-pro-yearly', 'other-student'])
+
+    def test_mistral_yearly_tracks_monthly_price_unless_supplied(self):
+        catalog = fixture()
+        pro = catalog['plans'][0]
+        pro.update(slug='mistral-vibe-pro', name='Mistral Vibe Pro', price=14.99)
+        regular, yearly = normalize(catalog)['rows']
+        self.assertEqual(yearly, dict(regular, slug='mistral-vibe-pro-yearly',
+            plan='Mistral Vibe Pro yearly', fee=143.90 / 12, special=True))
+        pro['price'] = 20
+        self.assertEqual(normalize(catalog)['rows'][1]['fee'], 16)
+        catalog['plans'].append(dict(pro, slug=yearly['slug'], price=15, special=True))
+        pro['models'].append(dict(pro['models'][0], short='N'))
+        catalog['plans'][1]['models'] = pro['models'][:1]
+        self.assertEqual([r['fee'] for r in normalize(catalog)['rows']], [20, 20, 15])
 
     def test_extract_and_deduplicate(self):
         catalog = fixture()
