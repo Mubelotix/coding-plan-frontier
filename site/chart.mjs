@@ -531,8 +531,6 @@ function update(pointKey) {
   $("filterCount").hidden = !n;
   $("filterCount").textContent = n;
   $("filters").classList.toggle("active", n > 0);
-  $("count").textContent =
-    `${results.length} configuration${results.length === 1 ? "" : "s"} · ${frontier.length} frontier point${frontier.length === 1 ? "" : "s"}`;
   $("empty").hidden = !!results.length;
   $("emptyText").textContent = selection.size
     ? "No configurations match these filters"

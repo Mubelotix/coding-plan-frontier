@@ -114,7 +114,6 @@ a,
 .search,
 .inline,
 .selectBox,
-.key span,
 footer,
 .checks label {
   display: flex;
@@ -508,11 +507,6 @@ input::placeholder {
 .heading {
   gap: 9px;
 }
-#count {
-  font-size: 13px;
-  margin-top: 3px;
-  color: var(--muted);
-}
 #legend {
   display: flex;
   flex-wrap: wrap;
@@ -528,8 +522,7 @@ input::placeholder {
   color: var(--sub);
   font-size: 12.5px;
 }
-#legend button::before,
-.key em {
+#legend button::before {
   content: "";
   border-radius: 50%;
   height: 9px;
@@ -620,25 +613,6 @@ input::placeholder {
 #empty > .icon {
   width: 32px;
   height: 32px;
-}
-.key {
-  color: var(--muted);
-  font-size: 12px;
-  gap: 18px;
-  border-top: 1px solid var(--line);
-  padding-top: 13px;
-}
-.key svg {
-  color: var(--accent);
-}
-.key em {
-  border: 1.6px solid currentColor;
-}
-.key span {
-  gap: 6px;
-}
-.direction {
-  margin-left: auto;
 }
 #details {
   padding: 16px 24px 14px;
@@ -932,9 +906,6 @@ input[type="checkbox"] {
   #details {
     padding-inline: 16px;
   }
-  .direction {
-    display: none !important;
-  }
   #legend {
     column-gap: 5px;
   }
@@ -1006,9 +977,6 @@ input[type="checkbox"] {
   .plan {
     min-height: 46px;
   }
-  .key {
-    flex-wrap: wrap;
-  }
 }
 @media (max-width: 620px) {
   .brand {
@@ -1054,9 +1022,6 @@ input[type="checkbox"] {
   #filters {
     padding: 0 9px;
   }
-  #count {
-    font-size: 11.5px;
-  }
   #legend button {
     font-size: 11px;
     gap: 5px;
@@ -1065,11 +1030,6 @@ input[type="checkbox"] {
   #plot text,
   #plot .axis {
     font-size: 10px;
-  }
-  .key {
-    font-size: 11px;
-    gap: 10px;
-    padding-top: 10px;
   }
   #frontBadge,
   .inspectHead .space {

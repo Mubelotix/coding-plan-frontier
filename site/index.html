@@ -119,10 +119,7 @@
       <div id="workspace">
         <section id="chart" class="panel">
           <div class="heading row">
-            <div class="grow">
-              <h1>Cost vs. coding score</h1>
-              <p id="count" aria-live="polite"></p>
-            </div>
+            <h1 class="grow">Cost vs. coding score</h1>
             <button id="filters" aria-label="Chart filters">
               <i data-icon="sliders-horizontal"></i><span>Filters</span
               ><b id="filterCount" hidden></b>
@@ -148,22 +145,6 @@
               <i data-icon="chart-scatter"></i><strong id="emptyText"></strong
               ><button id="recover"></button>
             </div>
-          </div>
-          <div class="key row">
-            <span
-              ><svg width="24" height="14" aria-hidden="true">
-                <path
-                  d="M1 11h10V4h12"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                />
-                <circle cx="11" cy="4" r="3" fill="currentColor" /></svg
-              >Pareto frontier</span
-            ><span><em></em>Estimated input</span
-            ><span class="direction"
-              ><i data-icon="arrow-up-left"></i>Better value</span
-            >
           </div>
         </section>
         <section class="panel" id="details" aria-label="Selected configuration">
